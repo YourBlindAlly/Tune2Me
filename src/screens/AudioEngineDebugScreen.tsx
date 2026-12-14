@@ -4,6 +4,7 @@ import * as Speech from 'expo-speech';
 import Tune2MeAudioEngine from '../../modules/tune2me-audio-engine/src/Tune2MeAudioEngineModule';
 import { usePitchDetection } from '../../modules/tune2me-audio-engine/src/usePitchDetection';
 import { useAudioInputs } from '../../modules/tune2me-audio-engine/src/useAudioInputs';
+import { requireMicrophonePermission } from '../../modules/tune2me-audio-engine/src/microphonePermission';
 import CycleControl from '../components/CycleControl';
 import { TUNINGS, detectionRange } from '../tunings/tunings';
 
@@ -94,6 +95,7 @@ export default function AudioEngineDebugScreen() {
     const frequency = parseFloat(toneFrequencyText);
     if (!Number.isFinite(frequency) || frequency <= 0) return;
     try {
+      await requireMicrophonePermission();
       await Tune2MeAudioEngine.startDroneListening(frequency);
       setIsDroneActive(true);
       setDroneError(null);

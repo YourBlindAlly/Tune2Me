@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Tune2MeAudioEngine, { PitchDetectedEvent } from './Tune2MeAudioEngineModule';
 import { subscribeToListeningFailure, subscribeToPitch, subscribeToRouteChange } from './pitchEventBus';
 import { createPitchStabilizer } from './pitchStabilizer';
+import { requireMicrophonePermission } from './microphonePermission';
 
 export function usePitchDetection() {
   const [latestPitch, setLatestPitch] = useState<PitchDetectedEvent | null>(null);
@@ -38,6 +39,7 @@ export function usePitchDetection() {
   // crash-like failure in a Release build (no error UI, per AGENTS.md).
   const start = useCallback(async () => {
     try {
+      await requireMicrophonePermission();
       await Tune2MeAudioEngine.startListening();
       setIsListening(true);
       setInputPortName(Tune2MeAudioEngine.getCurrentInputPortName());

@@ -334,9 +334,17 @@ public class Tune2MeAudioEngineModule: Module {
         try configureSession(needsRecording: needsRecording)
         attachSourceNodeIfNeeded()
         reconnectSourceNodeToCurrentFormat()
+        // The engine only sets up input if the input node has been asked for
+        // before it starts; asked for afterwards, it can report no format.
+        if needsRecording { _ = engine.inputNode }
         engine.prepare()
         try engine.start()
         recordingCapable = needsRecording
+    }
+
+    private var isInputReady: Bool {
+        let format = engine.inputNode.inputFormat(forBus: 0)
+        return format.sampleRate > 0 && format.channelCount > 0
     }
 
     // Read on the real-time render thread, written from the main thread —
@@ -409,9 +417,20 @@ public class Tune2MeAudioEngineModule: Module {
         try ensureEngineRunning(needsRecording: true)
 
         // installTap throws an uncatchable exception on an unusable format.
-        let hardwareFormat = engine.inputNode.inputFormat(forBus: 0)
-        guard hardwareFormat.sampleRate > 0, hardwareFormat.channelCount > 0 else {
-            throw NSError(domain: "Tune2MeAudioEngine", code: 1, userInfo: [NSLocalizedDescriptionKey: "The input is not ready. Try again."])
+        // A change of input can take a moment, so start over once.
+        if !isInputReady {
+            engine.stop()
+            recordingCapable = false
+            try ensureEngineRunning(needsRecording: true)
+        }
+        guard isInputReady else {
+            let format = engine.inputNode.inputFormat(forBus: 0)
+            let name = AVAudioSession.sharedInstance().currentRoute.inputs.first?.portName ?? "none"
+            // Stopped so that the next try starts clean instead of reusing this.
+            engine.stop()
+            recordingCapable = false
+            throw NSError(domain: "Tune2MeAudioEngine", code: 1, userInfo: [NSLocalizedDescriptionKey:
+                "The input is not ready. Input \(name), \(Int(format.sampleRate)) hertz, \(format.channelCount) channels."])
         }
         tapInputUID = AVAudioSession.sharedInstance().currentRoute.inputs.first?.uid
         resetAnalysis()
