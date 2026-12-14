@@ -1,21 +1,36 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Tune2MeAudioEngine, { PitchDetectedEvent } from './Tune2MeAudioEngineModule';
-import { subscribeToPitch, subscribeToRouteChange } from './pitchEventBus';
+import { subscribeToListeningFailure, subscribeToPitch, subscribeToRouteChange } from './pitchEventBus';
+import { createPitchStabilizer } from './pitchStabilizer';
 
 export function usePitchDetection() {
   const [latestPitch, setLatestPitch] = useState<PitchDetectedEvent | null>(null);
   const [inputPortName, setInputPortName] = useState<string | null>(null);
   const [isListening, setIsListening] = useState(false);
   const [lastError, setLastError] = useState<string | null>(null);
+  const stabilizer = useRef(createPitchStabilizer<PitchDetectedEvent>()).current;
+
+  const clearReading = useCallback(() => {
+    stabilizer.reset();
+    setLatestPitch(null);
+  }, [stabilizer]);
 
   useEffect(() => {
-    const unsubscribePitch = subscribeToPitch(setLatestPitch);
+    const unsubscribePitch = subscribeToPitch((event) => {
+      const stable = stabilizer.push(event);
+      if (stable) setLatestPitch(stable);
+    });
+    const unsubscribeFailure = subscribeToListeningFailure((event) => {
+      setIsListening(false);
+      setLastError(event.message);
+    });
     const unsubscribeRoute = subscribeToRouteChange((event) => setInputPortName(event.portName));
     return () => {
       unsubscribePitch();
       unsubscribeRoute();
+      unsubscribeFailure();
     };
-  }, []);
+  }, [stabilizer]);
 
   // Caught explicitly rather than left to reject unhandled — a native
   // AsyncFunction rejection reaching a bare `await` in an onPress handler
@@ -37,12 +52,16 @@ export function usePitchDetection() {
   // after stopping, which read as "the app still thinks it's listening"
   // (a real report from on-device testing 2026-09-14) even though it had
   // actually stopped — this was a stale-UI bug, not an engine bug.
-  const stop = useCallback(() => {
-    Tune2MeAudioEngine.stopListening();
+  const stop = useCallback(async () => {
+    try {
+      await Tune2MeAudioEngine.stopListening();
+    } catch (error) {
+      setLastError(error instanceof Error ? error.message : String(error));
+    }
     setIsListening(false);
     setInputPortName(null);
-    setLatestPitch(null);
-  }, []);
+    clearReading();
+  }, [clearReading]);
 
-  return { latestPitch, inputPortName, isListening, lastError, start, stop };
+  return { latestPitch, inputPortName, isListening, lastError, start, stop, clearReading };
 }

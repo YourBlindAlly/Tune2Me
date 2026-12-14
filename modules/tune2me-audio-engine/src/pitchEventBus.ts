@@ -1,4 +1,4 @@
-import Tune2MeAudioEngine, { InputRouteChangedEvent, PitchDetectedEvent } from './Tune2MeAudioEngineModule';
+import Tune2MeAudioEngine, { InputRouteChangedEvent, ListeningFailedEvent, PitchDetectedEvent } from './Tune2MeAudioEngineModule';
 
 // One real native `addListener` call for the app's whole lifetime, fanned
 // out to a JS Set of subscribers. This makes native-level listener
@@ -28,6 +28,8 @@ function createEventBus<T>() {
 const pitchBus = createEventBus<PitchDetectedEvent>();
 const routeBus = createEventBus<InputRouteChangedEvent>();
 
+const failureBus = createEventBus<ListeningFailedEvent>();
+
 let nativeListenersAttached = false;
 
 function ensureNativeListenersAttached(): void {
@@ -35,6 +37,7 @@ function ensureNativeListenersAttached(): void {
   nativeListenersAttached = true;
   Tune2MeAudioEngine.addListener('onPitchDetected', (event) => pitchBus.emit(event));
   Tune2MeAudioEngine.addListener('onInputRouteChanged', (event) => routeBus.emit(event));
+  Tune2MeAudioEngine.addListener('onListeningFailed', (event) => failureBus.emit(event));
 }
 
 export function subscribeToPitch(listener: Listener<PitchDetectedEvent>): () => void {
@@ -45,4 +48,9 @@ export function subscribeToPitch(listener: Listener<PitchDetectedEvent>): () => 
 export function subscribeToRouteChange(listener: Listener<InputRouteChangedEvent>): () => void {
   ensureNativeListenersAttached();
   return routeBus.subscribe(listener);
+}
+
+export function subscribeToListeningFailure(listener: Listener<ListeningFailedEvent>): () => void {
+  ensureNativeListenersAttached();
+  return failureBus.subscribe(listener);
 }

@@ -12,20 +12,37 @@ export type InputRouteChangedEvent = {
   portName: string;
 };
 
+export type AudioInput = {
+  uid: string;
+  name: string;
+  portType: string;
+  isBuiltIn: boolean;
+  /** The input listening will use: the chosen one if plugged in, else the built-in mic. */
+  isActive: boolean;
+};
+
+export type ListeningFailedEvent = { message: string };
+
 export type Tune2MeAudioEngineEvents = {
+  onListeningFailed: (event: ListeningFailedEvent) => void;
   onPitchDetected: (event: PitchDetectedEvent) => void;
   onInputRouteChanged: (event: InputRouteChangedEvent) => void;
 };
 
 declare class Tune2MeAudioEngineModule extends NativeModule<Tune2MeAudioEngineEvents> {
   startListening(): Promise<void>;
-  stopListening(): void;
+  stopListening(): Promise<void>;
+  listInputs(): Promise<AudioInput[]>;
+  /** null selects the built-in mic. */
+  setInput(uid: string | null): Promise<void>;
+  /** Only pitches between these are reported. */
+  setPitchRange(minHz: number, maxHz: number): void;
   playTone(frequencyHz: number, durationSeconds: number): Promise<void>;
   stopTone(): void;
   getCurrentInputPortName(): string | null;
   /** Mode 3's "drone" experiment: plays frequencyHz continuously while listening, using voice processing (echo cancellation) to stay loud. */
   startDroneListening(frequencyHz: number): Promise<void>;
-  stopDroneListening(): void;
+  stopDroneListening(): Promise<void>;
 }
 
 export default requireNativeModule<Tune2MeAudioEngineModule>('Tune2MeAudioEngine');

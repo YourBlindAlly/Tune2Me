@@ -1,19 +1,44 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as Speech from 'expo-speech';
 import Tune2MeAudioEngine from '../../modules/tune2me-audio-engine/src/Tune2MeAudioEngineModule';
 import { usePitchDetection } from '../../modules/tune2me-audio-engine/src/usePitchDetection';
+import { useAudioInputs } from '../../modules/tune2me-audio-engine/src/useAudioInputs';
+import CycleControl from '../components/CycleControl';
+import { TUNINGS, detectionRange } from '../tunings/tunings';
+
+// null is "Any pitch": no narrowing to an instrument.
+const TUNING_CHOICES = [...TUNINGS, null];
 
 // Phase 1 prototype screen — exercises the native audio engine directly so
 // the four on-device checks from the build plan can actually be run:
-//   1. Built-in mic override survives a headphone/Bluetooth connect.
+//   1. The chosen input stays chosen across a headphone/interface connect.
 //   2. No VoiceOver volume ducking while listening.
 //   3. Pitch accuracy against a known-good reference.
 //   4. Tone character + exact target frequency, by ear.
 // Not a real app screen — no styling polish intended, just accessible
 // enough to actually run the checks with VoiceOver.
 export default function AudioEngineDebugScreen() {
-  const { latestPitch, inputPortName, isListening, lastError, start, stop } = usePitchDetection();
+  const { latestPitch, inputPortName, isListening, lastError, start, stop, clearReading } = usePitchDetection();
+  const { inputs, activeInput, chooseInput, inputError } = useAudioInputs();
+  const [tuningIndex, setTuningIndex] = useState(0);
+  const tuning = TUNING_CHOICES[tuningIndex];
+
+  useEffect(() => {
+    const { minHz, maxHz } = detectionRange(tuning);
+    Tune2MeAudioEngine.setPitchRange(minHz, maxHz);
+    clearReading();
+  }, [tuning, clearReading]);
+
+  const stepTuning = (step: number) =>
+    setTuningIndex((index) => (index + step + TUNING_CHOICES.length) % TUNING_CHOICES.length);
+
+  const stepInput = (step: number) => {
+    if (inputs.length === 0) return;
+    const current = inputs.findIndex((input) => input.uid === activeInput?.uid);
+    chooseInput(inputs[(current + step + inputs.length) % inputs.length]);
+    clearReading();
+  };
   const [toneFrequencyText, setToneFrequencyText] = useState('440');
   const [toneError, setToneError] = useState<string | null>(null);
   const [isDroneActive, setIsDroneActive] = useState(false);
@@ -26,7 +51,7 @@ export default function AudioEngineDebugScreen() {
   // latest values once, on demand. See AGENTS.md.
   const speakCurrentReading = () => {
     const parts: string[] = [];
-    parts.push(inputPortName ? `Input: ${inputPortName}` : 'Input: unknown');
+    parts.push(`Input: ${activeInput?.name ?? inputPortName ?? 'unknown'}`);
     if (latestPitch) {
       parts.push(`${latestPitch.frequencyHz.toFixed(1)} hertz`);
       parts.push(`confidence ${(latestPitch.confidence * 100).toFixed(0)} percent`);
@@ -40,7 +65,7 @@ export default function AudioEngineDebugScreen() {
 
   const handleToggleListening = async () => {
     if (isListening) {
-      stop();
+      await stop();
     } else {
       await start();
     }
@@ -62,7 +87,7 @@ export default function AudioEngineDebugScreen() {
   // Tune2MeAudioEngineModule.swift's startDroneListening comment.
   const toggleDrone = async () => {
     if (isDroneActive) {
-      Tune2MeAudioEngine.stopDroneListening();
+      await Tune2MeAudioEngine.stopDroneListening();
       setIsDroneActive(false);
       return;
     }
@@ -78,12 +103,11 @@ export default function AudioEngineDebugScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
       <Text style={styles.title}>Audio Engine Debug</Text>
 
-      <View accessible accessibilityLabel={`Current input: ${inputPortName ?? 'unknown'}`}>
-        <Text style={styles.readout}>Input: {inputPortName ?? 'Not listening'}</Text>
-      </View>
+      <CycleControl label="Input" value={activeInput?.name ?? 'Unknown'} onStep={stepInput} />
+      <CycleControl label="Tuning" value={tuning?.name ?? 'Any pitch'} onStep={stepTuning} />
 
       <View accessible accessibilityLabel="Live pitch reading — use Speak Current Reading for a spoken value">
         <Text style={styles.readout}>
@@ -93,9 +117,9 @@ export default function AudioEngineDebugScreen() {
         </Text>
       </View>
 
-      {(lastError || toneError || droneError) && (
+      {(lastError || inputError || toneError || droneError) && (
         <Text style={styles.errorText} accessibilityLiveRegion="polite">
-          Error: {lastError ?? toneError ?? droneError}
+          Error: {lastError ?? inputError ?? toneError ?? droneError}
         </Text>
       )}
 
@@ -186,17 +210,19 @@ export default function AudioEngineDebugScreen() {
       >
         <Text style={styles.buttonText}>{isDroneActive ? 'Stop Drone' : 'Start Drone (Simultaneous)'}</Text>
       </Pressable>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
+    backgroundColor: '#fff',
+  },
+  container: {
     padding: 20,
     paddingTop: 60,
     gap: 12,
-    backgroundColor: '#fff',
   },
   title: {
     fontSize: 24,

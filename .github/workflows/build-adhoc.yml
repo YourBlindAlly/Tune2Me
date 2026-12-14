@@ -1,0 +1,24 @@
+name: Build and publish ad hoc
+
+# Signed Ad Hoc build for registered phones, published to the install page at
+# https://yourblindally.github.io/bucket/ (see the shared workflow in
+# YourBlindAlly/bucket). Manual only.
+#
+# Needs repo secrets ASC_KEY_P8, ASC_KEY_ID, ASC_ISSUER_ID, BUCKET_TOKEN and
+# the repo variable APPLE_TEAM_ID (set by ios-signing-tools\add-app-secrets.bat).
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    uses: YourBlindAlly/bucket/.github/workflows/build-adhoc-expo.yml@main
+    with:
+      app_name: Tune2Me
+      scheme: Tune2Me
+      bundle_id: com.rustyperez.tune2me
+      team_id: ${{ vars.APPLE_TEAM_ID }}
+    secrets:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      BUCKET_TOKEN: ${{ secrets.BUCKET_TOKEN }}

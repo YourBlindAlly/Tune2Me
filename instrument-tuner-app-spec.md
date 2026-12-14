@@ -6,11 +6,13 @@ An iOS instrument tuner app with an accessibility first design, built around Voi
 
 Core Requirements
 
-The app must use the phone's own built in microphone for live tuning even when wired or Bluetooth headphones are connected, rather than defaulting to the headphones' microphone. This should use AVAudioSession's input selection to explicitly choose the built in mic from available inputs, overriding the system default.
+The input for live tuning is chosen by the user. The phone's own built in microphone is the default, so connecting wired or Bluetooth headphones never silently switches to their microphone. When something better is connected, such as an audio interface, a headset splitter or a pickup, the user can switch to it, and the app remembers that choice. This uses AVAudioSession's input selection.
+
+Live tuning has to work in noisy rooms. The app listens only for pitches in the selected tuning's range and filters out sound well outside it.
 
 The app must be fully accessible with VoiceOver throughout.
 
-Audio session configuration should use measurement mode rather than voice chat or default mode. Voice chat and default modes apply voice optimized signal processing, echo cancellation, noise suppression, automatic gain adjustment, which changes how other audio, including VoiceOver speech and reference tones, sounds through the speaker while the mic is active. Measurement mode applies minimal signal processing and is the correct choice for accurate pitch analysis. A known problem in an existing competitor app, Talking Tuner, is that VoiceOver's spoken volume drops dramatically while its microphone is active, requiring the phone volume to be turned way up. This app should avoid that failure mode specifically.
+Audio session configuration uses default mode while listening. Measurement mode was the first choice, but on device testing (September 2026) showed it lowers the volume of all output, including VoiceOver. A known problem in an existing competitor app, Talking Tuner, is that VoiceOver's spoken volume drops dramatically while its microphone is active, requiring the phone volume to be turned way up. This app should avoid that failure mode specifically.
 
 Mode 1: Reference Tone Mode
 

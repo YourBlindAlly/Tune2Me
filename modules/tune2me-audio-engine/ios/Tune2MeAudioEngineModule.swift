@@ -12,7 +12,10 @@ import AVFoundation
 // before any UI is built on top of it:
 //   1. Built-in mic override survives a Bluetooth/wired headphone connect.
 //      CONFIRMED WORKING on-device 2026-09-14 (survived a wired headphone
-//      connect without falling back to the headphone mic).
+//      connect without falling back to the headphone mic). The input has
+//      since become user-selectable, with the built-in mic as the default.
+//      Switching inputs, and the range filtering, are NOT yet tried on a
+//      device.
 //   2. No VoiceOver volume ducking while listening. CONFIRMED WORKING for
 //      plain listening (Mode 2) on-device 2026-09-14: switching from
 //      .measurement to .default mode fixed it, volume stayed normal with
@@ -37,7 +40,8 @@ import AVFoundation
 //      on-device 2026-09-14 (a tone played, audibly at the right pitch).
 // None of these are verifiable from CI — CI can only prove this compiles.
 public class Tune2MeAudioEngineModule: Module {
-    private let engine = AVAudioEngine()
+    // Replaced, not reconfigured, when the input changes - see rebuildEngine().
+    private var engine = AVAudioEngine()
     private let toneGenerator = ToneGenerator()
     private var sourceNode: AVAudioSourceNode?
     private var isListening = false
@@ -48,18 +52,35 @@ public class Tune2MeAudioEngineModule: Module {
     private var configChangeObserver: NSObjectProtocol?
     private var isDroneModeActive = false
 
+    // nil means the built-in mic.
+    private var selectedInputUID: String?
+    // The input the current tap was installed on.
+    private var tapInputUID: String?
+
+    // Range to listen for. Written from the main thread, read by the tap.
+    private let analysisLock = NSLock()
+    private var minHz: Double = 27
+    private var maxHz: Double = 1400
+    private var analysisGeneration = 0
+    // Everything below is only touched by the tap.
+    private var appliedGeneration = -1
+    private var detector: PitchDetector?
+    private var filter: PitchFilter?
+    private var history: [Float] = []
+
     public func definition() -> ModuleDefinition {
         Name("Tune2MeAudioEngine")
 
-        Events("onPitchDetected", "onInputRouteChanged")
+        Events("onPitchDetected", "onInputRouteChanged", "onListeningFailed")
 
         OnCreate {
             self.routeObserver = NotificationCenter.default.addObserver(
                 forName: AVAudioSession.routeChangeNotification,
                 object: nil,
                 queue: .main
-            ) { [weak self] _ in
-                self?.handleRouteChange()
+            ) { [weak self] notification in
+                let rawReason = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
+                self?.handleRouteChange(reason: rawReason.flatMap { AVAudioSession.RouteChangeReason(rawValue: $0) })
             }
 
             // Enabling voice processing (drone mode) can make AVAudioEngine
@@ -69,22 +90,24 @@ public class Tune2MeAudioEngineModule: Module {
             // silent immediately after starting.
             self.configChangeObserver = NotificationCenter.default.addObserver(
                 forName: .AVAudioEngineConfigurationChange,
-                object: self.engine,
+                // Any engine, not one instance: rebuildEngine() replaces it.
+                object: nil,
                 queue: .main
-            ) { [weak self] _ in
-                self?.handleEngineConfigurationChange()
+            ) { [weak self] notification in
+                guard let self = self, (notification.object as? AVAudioEngine) === self.engine else { return }
+                self.handleEngineConfigurationChange()
             }
         }
 
         AsyncFunction("startListening") { () throws -> Void in
             guard !self.isDroneModeActive else { return }
             try self.startListening()
-        }
+        }.runOnQueue(.main)
 
-        Function("stopListening") {
+        AsyncFunction("stopListening") { () -> Void in
             guard !self.isDroneModeActive else { return }
             self.stopListening()
-        }
+        }.runOnQueue(.main)
 
         AsyncFunction("playTone") { (frequencyHz: Double, durationSeconds: Double) throws -> Void in
             guard !self.isDroneModeActive else { return }
@@ -94,7 +117,7 @@ public class Tune2MeAudioEngineModule: Module {
             // .playAndRecord - see ensureEngineRunning()/configureSession().
             try self.ensureEngineRunning(needsRecording: self.isListening)
             self.toneGenerator.play(frequencyHz: frequencyHz, durationSeconds: durationSeconds)
-        }
+        }.runOnQueue(.main)
 
         Function("stopTone") {
             guard !self.isDroneModeActive else { return }
@@ -103,6 +126,24 @@ public class Tune2MeAudioEngineModule: Module {
 
         Function("getCurrentInputPortName") { () -> String? in
             AVAudioSession.sharedInstance().currentRoute.inputs.first?.portName
+        }
+
+        AsyncFunction("listInputs") { () throws -> [[String: Any]] in
+            try self.listInputs()
+        }.runOnQueue(.main)
+
+        // Pass nil for the built-in mic.
+        AsyncFunction("setInput") { (uid: String?) throws -> Void in
+            try self.setInput(uid: uid)
+        }.runOnQueue(.main)
+
+        Function("setPitchRange") { (minHz: Double, maxHz: Double) in
+            guard minHz >= 20, maxHz > minHz else { return }
+            self.analysisLock.lock()
+            self.minHz = minHz
+            self.maxHz = maxHz
+            self.analysisGeneration += 1
+            self.analysisLock.unlock()
         }
 
         // Mode 3's "drone" experiment: play a reference tone continuously
@@ -118,11 +159,11 @@ public class Tune2MeAudioEngineModule: Module {
         // detection of the user's actual note.
         AsyncFunction("startDroneListening") { (frequencyHz: Double) throws -> Void in
             try self.startDroneListening(frequencyHz: frequencyHz)
-        }
+        }.runOnQueue(.main)
 
-        Function("stopDroneListening") {
+        AsyncFunction("stopDroneListening") { () -> Void in
             self.stopDroneListening()
-        }
+        }.runOnQueue(.main)
 
         OnDestroy {
             if let observer = self.routeObserver {
@@ -171,32 +212,110 @@ public class Tune2MeAudioEngineModule: Module {
         }
         try session.setActive(true)
         if needsRecording {
-            try preferBuiltInMic(session: session)
+            try applyPreferredInput(session: session)
         }
     }
 
-    private func preferBuiltInMic(session: AVAudioSession) throws {
-        guard let builtInMic = session.availableInputs?.first(where: { $0.portType == .builtInMic }) else {
-            // No built-in mic reported as available — nothing to prefer.
-            // Shouldn't happen on a real iPhone/iPad, but don't crash if it
-            // does; the caller just keeps whatever input is currently active.
-            return
-        }
-        try session.setPreferredInput(builtInMic)
+    // MARK: - Input selection
+
+    // The user's chosen input if it is plugged in, otherwise the built-in mic.
+    // The choice is kept when it is unplugged, so plugging it back in
+    // restores it.
+    private func targetInput(in inputs: [AVAudioSessionPortDescription]) -> AVAudioSessionPortDescription? {
+        inputs.first { $0.uid == selectedInputUID } ?? inputs.first { $0.portType == .builtInMic }
     }
 
-    private func handleRouteChange() {
+    private func applyPreferredInput(session: AVAudioSession) throws {
+        // Nothing reported as available: keep whatever input is active.
+        guard let target = targetInput(in: session.availableInputs ?? []) else { return }
+        if session.currentRoute.inputs.first?.uid != target.uid {
+            try session.setPreferredInput(target)
+        }
+        if target.portType != .builtInMic {
+            // A guitar may be on an interface's second input.
+            try? session.setPreferredInputNumberOfChannels(min(2, session.maximumInputNumberOfChannels))
+        }
+    }
+
+    private func listInputs() throws -> [[String: Any]] {
         let session = AVAudioSession.sharedInstance()
-        // Plugging/unplugging headphones can silently reset the preferred
-        // input, so this has to be re-asserted on every route change, not
-        // just once at startup.
-        try? preferBuiltInMic(session: session)
+        // iOS only lists inputs while the category allows recording.
+        let playbackOnly = session.category != .playAndRecord
+        if playbackOnly {
+            if engine.isRunning { engine.stop() }
+            try session.setCategory(.playAndRecord, mode: .default, options: [.mixWithOthers, .allowBluetoothA2DP, .defaultToSpeaker])
+        }
+        defer {
+            if playbackOnly {
+                try? session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+                recordingCapable = false
+            }
+        }
+        let inputs = session.availableInputs ?? []
+        let target = targetInput(in: inputs)
+        return inputs.map { input in
+            [
+                "uid": input.uid,
+                "name": input.portName,
+                "portType": input.portType.rawValue,
+                "isBuiltIn": input.portType == .builtInMic,
+                "isActive": input.uid == target?.uid,
+            ]
+        }
+    }
 
+    private func setInput(uid: String?) throws {
+        selectedInputUID = uid
+        guard !isDroneModeActive else { return }
+        if isListening {
+            try rebuildEngine()
+        } else if recordingCapable {
+            try applyPreferredInput(session: AVAudioSession.sharedInstance())
+        }
+        // Otherwise it is applied when recording next starts.
+    }
+
+    // A tap installed for one input's format can crash AVAudioEngine once the
+    // hardware format changes, so start again with a fresh engine.
+    private func rebuildEngine() throws {
+        let wasListening = isListening
+        stopListening()
+        engine.stop()
+        engine = AVAudioEngine()
+        sourceNode = nil
+        recordingCapable = false
+        if wasListening { try startListening() }
+    }
+
+    private func rebuildEngineReportingErrors() {
+        do {
+            try rebuildEngine()
+        } catch {
+            sendEvent("onListeningFailed", ["message": error.localizedDescription])
+        }
+    }
+
+    private func handleRouteChange(reason: AVAudioSession.RouteChangeReason?) {
+        let session = AVAudioSession.sharedInstance()
+        // Plugging/unplugging can silently change the input, so the choice has
+        // to be re-asserted on every route change, not just once at startup.
+        if session.category == .playAndRecord {
+            try? applyPreferredInput(session: session)
+        }
+
+        // Only plugging and unplugging is reported. listInputs() changes the
+        // category, so reporting that too would make JS ask again, forever.
         let input = session.currentRoute.inputs.first
-        sendEvent("onInputRouteChanged", [
-            "portType": input?.portType.rawValue ?? "none",
-            "portName": input?.portName ?? "None",
-        ])
+        if reason == .newDeviceAvailable || reason == .oldDeviceUnavailable {
+            sendEvent("onInputRouteChanged", [
+                "portType": input?.portType.rawValue ?? "none",
+                "portName": input?.portName ?? "None",
+            ])
+        }
+
+        if isListening, !isDroneModeActive, input?.uid != tapInputUID {
+            rebuildEngineReportingErrors()
+        }
     }
 
     // MARK: - Engine lifecycle
@@ -289,6 +408,14 @@ public class Tune2MeAudioEngineModule: Module {
         guard !isListening else { return }
         try ensureEngineRunning(needsRecording: true)
 
+        // installTap throws an uncatchable exception on an unusable format.
+        let hardwareFormat = engine.inputNode.inputFormat(forBus: 0)
+        guard hardwareFormat.sampleRate > 0, hardwareFormat.channelCount > 0 else {
+            throw NSError(domain: "Tune2MeAudioEngine", code: 1, userInfo: [NSLocalizedDescriptionKey: "The input is not ready. Try again."])
+        }
+        tapInputUID = AVAudioSession.sharedInstance().currentRoute.inputs.first?.uid
+        resetAnalysis()
+
         // format: nil (not a pre-computed format) is deliberate — it lets
         // AVAudioEngine use the input bus's own current format. Passing an
         // explicit format queried before the input route is fully settled
@@ -324,7 +451,7 @@ public class Tune2MeAudioEngineModule: Module {
             options: [.mixWithOthers, .allowBluetoothA2DP, .defaultToSpeaker]
         )
         try session.setActive(true)
-        try preferBuiltInMic(session: session)
+        try applyPreferredInput(session: session)
 
         if engine.isRunning { engine.stop() }
         recordingCapable = false
@@ -341,6 +468,8 @@ public class Tune2MeAudioEngineModule: Module {
         engine.prepare()
         try engine.start()
         recordingCapable = true
+
+        resetAnalysis()
 
         // format: nil for the same reason as startListening() — see that
         // function's comment. Voice processing also changes the input
@@ -382,6 +511,10 @@ public class Tune2MeAudioEngineModule: Module {
         // known AVAudioEngine behavior, not preventable, only reactable
         // to. Restart it if it's supposed to be running.
         guard !engine.isRunning, isListening || toneGenerator.isActive else { return }
+        if isListening && !isDroneModeActive {
+            rebuildEngineReportingErrors()
+            return
+        }
         engine.prepare()
         try? engine.start()
     }
@@ -397,27 +530,58 @@ public class Tune2MeAudioEngineModule: Module {
 
     // MARK: - Pitch detection
 
-    private func processInputBuffer(_ buffer: AVAudioPCMBuffer, sampleRate: Double) {
-        let now = Date().timeIntervalSince1970
-        guard now - lastEmitTime >= minEmitInterval else { return }
-        guard let channelData = buffer.floatChannelData else { return }
+    private func resetAnalysis() {
+        analysisLock.lock()
+        analysisGeneration += 1
+        analysisLock.unlock()
+    }
 
+    // The loudest channel: a guitar may be on an interface's second input.
+    // In drone mode, voice processing's output is channel 0.
+    private func loudestChannel(of buffer: AVAudioPCMBuffer, channelData: UnsafePointer<UnsafeMutablePointer<Float>>) -> [Float] {
         let frameLength = Int(buffer.frameLength)
-        guard frameLength > 0 else { return }
-        let samples = Array(UnsafeBufferPointer(start: channelData[0], count: frameLength))
+        let channelCount = isDroneModeActive || buffer.format.isInterleaved ? 1 : Int(buffer.format.channelCount)
+        let channels = (0..<channelCount).map { Array(UnsafeBufferPointer(start: channelData[$0], count: frameLength)) }
+        return channels.max { sumOfSquares($0) < sumOfSquares($1) } ?? []
+    }
 
-        var sumSquares: Double = 0
-        for sample in samples { sumSquares += Double(sample * sample) }
-        let rms = sqrt(sumSquares / Double(frameLength))
+    private func sumOfSquares(_ samples: [Float]) -> Double {
+        samples.reduce(0) { $0 + Double($1 * $1) }
+    }
 
-        let detector = PitchDetector(sampleRate: sampleRate)
-        guard let result = detector.detectPitch(buffer: samples) else { return }
+    private func processInputBuffer(_ buffer: AVAudioPCMBuffer, sampleRate: Double) {
+        guard let channelData = buffer.floatChannelData, buffer.frameLength > 0 else { return }
+        let samples = loudestChannel(of: buffer, channelData: channelData)
+
+        analysisLock.lock()
+        let generation = analysisGeneration
+        let low = minHz
+        let high = maxHz
+        analysisLock.unlock()
+
+        if generation != appliedGeneration {
+            appliedGeneration = generation
+            detector = PitchDetector(sampleRate: sampleRate, minHz: low, maxHz: high)
+            filter = PitchFilter(minHz: low, maxHz: high, sampleRate: sampleRate)
+            history = []
+        }
+        guard let detector = detector, let filtered = filter?.process(samples) else { return }
+
+        // Every buffer goes into the history, even ones we don't analyse, so
+        // that the filtered signal stays continuous.
+        history.append(contentsOf: filtered)
+        let needed = detector.requiredSampleCount
+        if history.count > needed { history.removeFirst(history.count - needed) }
+
+        let now = Date().timeIntervalSince1970
+        guard now - lastEmitTime >= minEmitInterval, history.count == needed else { return }
+        guard let result = detector.detectPitch(buffer: history) else { return }
 
         lastEmitTime = now
         sendEvent("onPitchDetected", [
             "frequencyHz": result.frequencyHz,
             "confidence": result.confidence,
-            "rmsLevel": rms,
+            "rmsLevel": sqrt(sumOfSquares(filtered) / Double(filtered.count)),
             "timestamp": now,
         ])
     }

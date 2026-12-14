@@ -7,9 +7,9 @@ name: Build unsigned iOS ipa
 # (expo prebuild) and archiving it with code signing turned off, on GitHub's
 # macOS runners (free for public repos) since there's no local Mac.
 
+# Manual only. Installs on the phone now go through build-adhoc.yml; this one
+# remains as a compile check that needs no signing secrets.
 on:
-  push:
-    branches: [main]
   workflow_dispatch: {}
 
 env:
