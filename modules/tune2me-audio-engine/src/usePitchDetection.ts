@@ -3,6 +3,7 @@ import Tune2MeAudioEngine, { PitchDetectedEvent } from './Tune2MeAudioEngineModu
 import { subscribeToListeningFailure, subscribeToPitch, subscribeToRouteChange } from './pitchEventBus';
 import { createPitchStabilizer } from './pitchStabilizer';
 import { requireMicrophonePermission } from './microphonePermission';
+import { isAnnouncing } from '../../../src/pitch/announcer';
 
 export function usePitchDetection() {
   const [latestPitch, setLatestPitch] = useState<PitchDetectedEvent | null>(null);
@@ -18,6 +19,11 @@ export function usePitchDetection() {
 
   useEffect(() => {
     const unsubscribePitch = subscribeToPitch((event) => {
+      // Don't read our own announcement back as a note.
+      if (isAnnouncing()) {
+        stabilizer.reset();
+        return;
+      }
       const stable = stabilizer.push(event);
       if (stable) setLatestPitch(stable);
     });

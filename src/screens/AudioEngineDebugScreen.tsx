@@ -5,6 +5,8 @@ import Tune2MeAudioEngine from '../../modules/tune2me-audio-engine/src/Tune2MeAu
 import { usePitchDetection } from '../../modules/tune2me-audio-engine/src/usePitchDetection';
 import { useAudioInputs } from '../../modules/tune2me-audio-engine/src/useAudioInputs';
 import { requireMicrophonePermission } from '../../modules/tune2me-audio-engine/src/microphonePermission';
+import { phrase, readNote } from '../pitch/noteReading';
+import { useSpokenReadings } from '../pitch/useSpokenReadings';
 import CycleControl from '../components/CycleControl';
 import { TUNINGS, detectionRange } from '../tunings/tunings';
 
@@ -24,6 +26,9 @@ export default function AudioEngineDebugScreen() {
   const { inputs, activeInput, chooseInput, inputError } = useAudioInputs();
   const [tuningIndex, setTuningIndex] = useState(0);
   const tuning = TUNING_CHOICES[tuningIndex];
+  const [speakReadings, setSpeakReadings] = useState(true);
+  const noteText = latestPitch ? phrase(readNote(latestPitch.frequencyHz, tuning)) : null;
+  useSpokenReadings(latestPitch?.frequencyHz ?? null, latestPitch?.timestamp ?? null, tuning, speakReadings);
 
   useEffect(() => {
     const { minHz, maxHz } = detectionRange(tuning);
@@ -54,6 +59,7 @@ export default function AudioEngineDebugScreen() {
     const parts: string[] = [];
     parts.push(`Input: ${activeInput?.name ?? inputPortName ?? 'unknown'}`);
     if (latestPitch) {
+      parts.push(noteText!);
       parts.push(`${latestPitch.frequencyHz.toFixed(1)} hertz`);
       parts.push(`confidence ${(latestPitch.confidence * 100).toFixed(0)} percent`);
       parts.push(`level ${latestPitch.rmsLevel.toFixed(3)}`);
@@ -110,6 +116,7 @@ export default function AudioEngineDebugScreen() {
 
       <CycleControl label="Input" value={activeInput?.name ?? 'Unknown'} onStep={stepInput} />
       <CycleControl label="Tuning" value={tuning?.name ?? 'Any pitch'} onStep={stepTuning} />
+      <CycleControl label="Speak readings" value={speakReadings ? 'On' : 'Off'} onStep={() => setSpeakReadings((on) => !on)} />
 
       <View accessible accessibilityLabel="Live pitch reading — use Speak Current Reading for a spoken value">
         <Text style={styles.readout}>
@@ -117,6 +124,10 @@ export default function AudioEngineDebugScreen() {
             ? `${latestPitch.frequencyHz.toFixed(1)} Hz  |  confidence ${(latestPitch.confidence * 100).toFixed(0)}%  |  level ${latestPitch.rmsLevel.toFixed(3)}`
             : 'No pitch detected yet'}
         </Text>
+      </View>
+
+      <View accessible accessibilityLabel="Note reading">
+        <Text style={styles.note}>{noteText ?? 'No note yet'}</Text>
       </View>
 
       {(lastError || inputError || toneError || droneError) && (
@@ -234,6 +245,10 @@ const styles = StyleSheet.create({
   readout: {
     fontSize: 16,
     fontVariant: ['tabular-nums'],
+  },
+  note: {
+    fontSize: 32,
+    fontWeight: '700',
   },
   errorText: {
     fontSize: 15,
