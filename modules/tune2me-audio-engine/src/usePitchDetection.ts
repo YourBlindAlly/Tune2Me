@@ -2,10 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Tune2MeAudioEngine, { PitchDetectedEvent } from './Tune2MeAudioEngineModule';
 import { subscribeToListeningFailure, subscribeToPitch, subscribeToRouteChange } from './pitchEventBus';
 import { createPitchStabilizer } from './pitchStabilizer';
+import { correctOctaveDrop } from './octaveGuard';
 import { requireMicrophonePermission } from './microphonePermission';
 import { isAnnouncing } from '../../../src/pitch/announcer';
 
-export function usePitchDetection() {
+/** `stringFrequencies` are the open strings being tuned, or empty for chromatic. */
+export function usePitchDetection(stringFrequencies: number[] = []) {
+  const strings = useRef(stringFrequencies);
+  strings.current = stringFrequencies;
+  const lastStable = useRef<PitchDetectedEvent | null>(null);
   const [latestPitch, setLatestPitch] = useState<PitchDetectedEvent | null>(null);
   const [inputPortName, setInputPortName] = useState<string | null>(null);
   const [isListening, setIsListening] = useState(false);
@@ -14,6 +19,7 @@ export function usePitchDetection() {
 
   const clearReading = useCallback(() => {
     stabilizer.reset();
+    lastStable.current = null;
     setLatestPitch(null);
   }, [stabilizer]);
 
@@ -24,8 +30,12 @@ export function usePitchDetection() {
         stabilizer.reset();
         return;
       }
-      const stable = stabilizer.push(event);
-      if (stable) setLatestPitch(stable);
+      const frequencyHz = correctOctaveDrop(event, lastStable.current, strings.current);
+      const stable = stabilizer.push({ ...event, frequencyHz });
+      if (stable) {
+        lastStable.current = stable;
+        setLatestPitch(stable);
+      }
     });
     const unsubscribeFailure = subscribeToListeningFailure((event) => {
       setIsListening(false);

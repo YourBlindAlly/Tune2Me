@@ -19,7 +19,9 @@ export function announce(message: string): void {
     });
   }
   quietAfter = Date.now() + MAX_SPEECH_MS;
-  AccessibilityInfo.announceForAccessibility(message);
+  // The very start of an announcement was being clipped ("G" lost its front),
+  // so lead with a pause that can be lost instead.
+  AccessibilityInfo.announceForAccessibility(`, ${message}`);
 }
 
 export function isAnnouncing(): boolean {

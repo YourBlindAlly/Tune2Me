@@ -13,7 +13,8 @@ export const TUNINGS: Tuning[] = [
   { id: 'guitar-standard', name: 'Guitar', notes: [40, 45, 50, 55, 59, 64] },
   { id: 'guitar-drop-d', name: 'Guitar, drop D', notes: [38, 45, 50, 55, 59, 64] },
   { id: 'bass-standard', name: 'Bass', notes: [28, 33, 38, 43] },
-  { id: 'ukulele-standard', name: 'Ukulele', notes: [67, 60, 64, 69] },
+  // Either G is accepted, so one choice serves a low-G and a high-G ukulele.
+  { id: 'ukulele-standard', name: 'Ukulele', notes: [55, 67, 60, 64, 69] },
   { id: 'violin-standard', name: 'Violin', notes: [55, 62, 69, 76] },
   { id: 'mandolin-standard', name: 'Mandolin', notes: [55, 62, 69, 76] },
   { id: 'mandola-standard', name: 'Mandola', notes: [48, 55, 62, 69] },

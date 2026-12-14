@@ -8,9 +8,9 @@ import { requireMicrophonePermission } from '../../modules/tune2me-audio-engine/
 import { phrase, readNote } from '../pitch/noteReading';
 import { useSpokenReadings } from '../pitch/useSpokenReadings';
 import CycleControl from '../components/CycleControl';
-import { TUNINGS, detectionRange } from '../tunings/tunings';
+import { TUNINGS, detectionRange, midiToHz } from '../tunings/tunings';
 
-// null is "Any pitch": no narrowing to an instrument.
+// null is "Chromatic": the nearest note of any kind, no narrowing to an instrument.
 const TUNING_CHOICES = [...TUNINGS, null];
 
 // Phase 1 prototype screen — exercises the native audio engine directly so
@@ -22,10 +22,12 @@ const TUNING_CHOICES = [...TUNINGS, null];
 // Not a real app screen — no styling polish intended, just accessible
 // enough to actually run the checks with VoiceOver.
 export default function AudioEngineDebugScreen() {
-  const { latestPitch, inputPortName, isListening, lastError, start, stop, clearReading } = usePitchDetection();
   const { inputs, activeInput, chooseInput, inputError } = useAudioInputs();
   const [tuningIndex, setTuningIndex] = useState(0);
   const tuning = TUNING_CHOICES[tuningIndex];
+  const { latestPitch, inputPortName, isListening, lastError, start, stop, clearReading } = usePitchDetection(
+    tuning?.notes.map(midiToHz) ?? [],
+  );
   const [speakReadings, setSpeakReadings] = useState(true);
   const noteText = latestPitch ? phrase(readNote(latestPitch.frequencyHz, tuning)) : null;
   useSpokenReadings(latestPitch?.frequencyHz ?? null, latestPitch?.timestamp ?? null, tuning, speakReadings);
@@ -115,7 +117,7 @@ export default function AudioEngineDebugScreen() {
       <Text style={styles.title}>Audio Engine Debug</Text>
 
       <CycleControl label="Input" value={activeInput?.name ?? 'Unknown'} onStep={stepInput} />
-      <CycleControl label="Tuning" value={tuning?.name ?? 'Any pitch'} onStep={stepTuning} />
+      <CycleControl label="Tuning" value={tuning?.name ?? 'Chromatic'} onStep={stepTuning} />
       <CycleControl label="Speak readings" value={speakReadings ? 'On' : 'Off'} onStep={() => setSpeakReadings((on) => !on)} />
 
       <View accessible accessibilityLabel="Live pitch reading — use Speak Current Reading for a spoken value">

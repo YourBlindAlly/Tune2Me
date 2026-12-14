@@ -19,6 +19,12 @@ test('says semitones when a string is a long way off', () => {
   expect(phrase(readNote(73.42, guitar))).toBe('Low E, 2 semitones flat');
 });
 
+test('one ukulele choice takes a low or a high G', () => {
+  const ukulele = byId('ukulele-standard');
+  expect(phrase(readNote(196, ukulele))).toBe('Low G, in tune');
+  expect(phrase(readNote(392, ukulele))).toBe('High G, in tune');
+});
+
 test('uses the nearest note of any kind without a tuning', () => {
   expect(phrase(readNote(185, null))).toBe('F sharp, in tune');
 });
