@@ -1,1 +1,1 @@
-New Reference tones mode. Swipe on the Mode control at the top to switch to it, then tap a string to hear its note. Tap it again to stop. There are three tone sounds to try (Warm, Plucked, Pure) under Tone sound. The tone engine changed, so please check that tuning by listening still works as before.
+Fix for spoken note names glitching and for the input switch silencing its own announcement. The audio setup is now left alone while VoiceOver is talking. Also includes the new Reference tones mode: swipe on the Mode control to switch, tap a string to hear it.

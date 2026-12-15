@@ -111,10 +111,8 @@ public class Tune2MeAudioEngineModule: Module {
 
         AsyncFunction("playTone") { (frequencyHz: Double, durationSeconds: Double, timbre: String) throws -> Void in
             guard !self.isDroneModeActive else { return }
-            // Only request recording capability if we're already listening
-            // (Mode 3's simultaneous play+listen). A standalone tone (Mode
-            // 1, mic never touched) uses .playback instead of
-            // .playAndRecord - see ensureEngineRunning()/configureSession().
+            // The mic is only started if we're already listening (Mode 3's
+            // simultaneous play+listen); a standalone tone never touches it.
             try self.ensureEngineRunning(needsRecording: self.isListening)
             self.toneGenerator.play(
                 frequencyHz: frequencyHz,
@@ -186,34 +184,20 @@ public class Tune2MeAudioEngineModule: Module {
 
     private func configureSession(needsRecording: Bool) throws {
         let session = AVAudioSession.sharedInstance()
-        if needsRecording {
-            // .measurement mode was the original choice here (avoids the
-            // DSP-driven part of the VoiceOver-ducking problem — echo
-            // cancellation/AGC distorting both pitch analysis and other
-            // audio) but confirmed on-device 2026-09-14 that it STILL
-            // ducks VoiceOver even with nothing playing, just from
-            // listening alone: .measurement mode routes output through a
-            // reduced "phone call" style volume ceiling as a deliberate
-            // Apple design (it assumes a calibration/measurement app
-            // doesn't want its own output loud), and that ceiling applies
-            // to ALL system audio output while the session is active, not
-            // just ours — VoiceOver's speech included. .default mode
-            // doesn't carry that same deliberate quiet-output behavior,
-            // and (unlike .voiceChat) doesn't force AGC/echo-cancellation
-            // on by itself either — trying it here as the mode that
-            // hopefully keeps clean input AND normal volume. Needs
-            // re-testing to confirm both halves of that.
-            try session.setCategory(
-                .playAndRecord,
-                mode: .default,
-                options: [.mixWithOthers, .allowBluetoothA2DP, .defaultToSpeaker]
-            )
-        } else {
-            // Mode 1 (reference tone, mic never touched) doesn't need
-            // .playAndRecord at all - .playback stays at full media volume
-            // with no reduced-ceiling behavior.
-            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
-        }
+        // One category for everything (listening, tones and listing inputs).
+        // Changing category makes iOS reconfigure the audio route, and that
+        // glitch silences or clips whatever VoiceOver is saying at the time,
+        // so it is set once and then left alone. Whether the mic is used is
+        // decided by whether the engine's input is started, not by category.
+        //
+        // .measurement mode was the original choice here but lowers the
+        // volume of ALL output, VoiceOver's speech included (confirmed
+        // on-device 2026-09-14), so .default is used.
+        try session.setCategory(
+            .playAndRecord,
+            mode: .default,
+            options: [.mixWithOthers, .allowBluetoothA2DP, .defaultToSpeaker]
+        )
         try session.setActive(true)
         if needsRecording {
             try applyPreferredInput(session: session)
@@ -244,16 +228,13 @@ public class Tune2MeAudioEngineModule: Module {
     private func listInputs() throws -> [[String: Any]] {
         let session = AVAudioSession.sharedInstance()
         // iOS only lists inputs while the category allows recording.
-        let playbackOnly = session.category != .playAndRecord
-        if playbackOnly {
-            if engine.isRunning { engine.stop() }
-            try session.setCategory(.playAndRecord, mode: .default, options: [.mixWithOthers, .allowBluetoothA2DP, .defaultToSpeaker])
-        }
-        defer {
-            if playbackOnly {
-                try? session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+        // Set only the first time; changing it again later would glitch speech.
+        if session.category != .playAndRecord || session.mode != .default {
+            if engine.isRunning {
+                engine.stop()
                 recordingCapable = false
             }
+            try session.setCategory(.playAndRecord, mode: .default, options: [.mixWithOthers, .allowBluetoothA2DP, .defaultToSpeaker])
         }
         let inputs = session.availableInputs ?? []
         let target = targetInput(in: inputs)
@@ -270,11 +251,32 @@ public class Tune2MeAudioEngineModule: Module {
 
     private func setInput(uid: String?) throws {
         selectedInputUID = uid
+        // The change itself waits a moment, so VoiceOver can say the new
+        // choice first; reconfiguring audio at the same time silences it.
+        scheduleInputApply()
+    }
+
+    // How long to leave VoiceOver alone before changing the audio setup.
+    private let inputApplyDelay: TimeInterval = 2.0
+    private var pendingInputWork: DispatchWorkItem?
+
+    private func scheduleInputApply() {
+        pendingInputWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.applyInputChange() }
+        pendingInputWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + inputApplyDelay, execute: work)
+    }
+
+    private func applyInputChange() {
+        pendingInputWork = nil
         guard !isDroneModeActive else { return }
+        let session = AVAudioSession.sharedInstance()
         if isListening {
-            try rebuildEngine()
+            guard let target = targetInput(in: session.availableInputs ?? []) else { return }
+            let current = session.currentRoute.inputs.first
+            if target.uid != tapInputUID || current?.uid != tapInputUID { rebuildEngineReportingErrors() }
         } else if recordingCapable {
-            try applyPreferredInput(session: AVAudioSession.sharedInstance())
+            try? applyPreferredInput(session: session)
         }
         // Otherwise it is applied when recording next starts.
     }
@@ -300,36 +302,24 @@ public class Tune2MeAudioEngineModule: Module {
     }
 
     private func handleRouteChange(reason: AVAudioSession.RouteChangeReason?) {
-        let session = AVAudioSession.sharedInstance()
-        // Plugging/unplugging can silently change the input, so the choice has
-        // to be re-asserted on every route change, not just once at startup.
-        if session.category == .playAndRecord {
-            try? applyPreferredInput(session: session)
-        }
+        // Only plugging and unplugging matters. Other reasons, such as our own
+        // category changes, must not cause any more audio work.
+        guard reason == .newDeviceAvailable || reason == .oldDeviceUnavailable else { return }
 
-        // Only plugging and unplugging is reported. listInputs() changes the
-        // category, so reporting that too would make JS ask again, forever.
-        let input = session.currentRoute.inputs.first
-        if reason == .newDeviceAvailable || reason == .oldDeviceUnavailable {
-            sendEvent("onInputRouteChanged", [
-                "portType": input?.portType.rawValue ?? "none",
-                "portName": input?.portName ?? "None",
-            ])
-        }
-
-        if isListening, !isDroneModeActive, input?.uid != tapInputUID {
-            rebuildEngineReportingErrors()
-        }
+        let input = AVAudioSession.sharedInstance().currentRoute.inputs.first
+        sendEvent("onInputRouteChanged", [
+            "portType": input?.portType.rawValue ?? "none",
+            "portName": input?.portName ?? "None",
+        ])
+        // Plugging or unplugging can silently change the input, so the choice
+        // is re-asserted, after VoiceOver has finished announcing the change.
+        scheduleInputApply()
     }
 
     // MARK: - Engine lifecycle
 
-    // Tracks which category the session is currently configured for, so a
-    // later call that needs recording (e.g. Mode 3 starting to listen
-    // while a Mode-1-style tone session is already running) can upgrade
-    // from .playback to .playAndRecord - and so a call that only needs
-    // playback doesn't unnecessarily pay .playAndRecord's volume-ceiling
-    // cost when nothing is actually recording.
+    // Whether the running engine was started with its input set up, so a
+    // later call that needs recording knows to restart it.
     private var recordingCapable = false
 
     private func ensureEngineRunning(needsRecording: Bool) throws {
