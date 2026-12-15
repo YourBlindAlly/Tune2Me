@@ -13,15 +13,9 @@ import { TUNINGS, detectionRange, midiToHz } from '../tunings/tunings';
 // null is "Chromatic": the nearest note of any kind, no narrowing to an instrument.
 const TUNING_CHOICES = [...TUNINGS, null];
 
-// Phase 1 prototype screen — exercises the native audio engine directly so
-// the four on-device checks from the build plan can actually be run:
-//   1. The chosen input stays chosen across a headphone/interface connect.
-//   2. No VoiceOver volume ducking while listening.
-//   3. Pitch accuracy against a known-good reference.
-//   4. Tone character + exact target frequency, by ear.
-// Not a real app screen — no styling polish intended, just accessible
-// enough to actually run the checks with VoiceOver.
-export default function AudioEngineDebugScreen() {
+// Test screen for the native audio engine: raw readings, test tones and the
+// play-while-listening experiment. Reached from the main screen.
+export default function AudioEngineDebugScreen({ onClose }: { onClose: () => void }) {
   const { inputs, activeInput, chooseInput, inputError } = useAudioInputs();
   const [tuningIndex, setTuningIndex] = useState(0);
   const tuning = TUNING_CHOICES[tuningIndex];
@@ -72,6 +66,14 @@ export default function AudioEngineDebugScreen() {
     Speech.speak(parts.join(', '), { useApplicationAudioSession: false });
   };
 
+  // Nothing keeps sounding or listening once this screen is gone.
+  const close = async () => {
+    await stop();
+    if (isDroneActive) await Tune2MeAudioEngine.stopDroneListening();
+    Tune2MeAudioEngine.stopTone();
+    onClose();
+  };
+
   const handleToggleListening = async () => {
     if (isListening) {
       await stop();
@@ -113,8 +115,12 @@ export default function AudioEngineDebugScreen() {
   };
 
   return (
+    <View style={styles.screen} onAccessibilityEscape={close}>
     <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
-      <Text style={styles.title}>Audio Engine Debug</Text>
+      <Pressable onPress={close} style={styles.button} accessibilityRole="button" hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}>
+        <Text style={styles.buttonText}>Back</Text>
+      </Pressable>
+      <Text style={styles.title}>Test Tools</Text>
 
       <CycleControl label="Input" value={activeInput?.name ?? 'Unknown'} onStep={stepInput} />
       <CycleControl label="Tuning" value={tuning?.name ?? 'Chromatic'} onStep={stepTuning} />
@@ -226,6 +232,7 @@ export default function AudioEngineDebugScreen() {
         <Text style={styles.buttonText}>{isDroneActive ? 'Stop Drone' : 'Start Drone (Simultaneous)'}</Text>
       </Pressable>
     </ScrollView>
+    </View>
   );
 }
 

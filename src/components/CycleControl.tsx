@@ -39,9 +39,11 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     padding: 14,
     minHeight: 44,
+    backgroundColor: '#fff',
   },
   text: {
     fontSize: 16,
     fontWeight: '600',
+    color: '#111',
   },
 });

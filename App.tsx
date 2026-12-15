@@ -1,15 +1,17 @@
-import { StatusBar } from 'expo-status-bar';
+import { useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import MainScreen from './src/screens/MainScreen';
 import AudioEngineDebugScreen from './src/screens/AudioEngineDebugScreen';
 
-// Phase 1 of the build plan: prove the native audio engine works on real
-// hardware before any real app screens/navigation exist. This IS the app,
-// for now.
 export default function App() {
+  const [showTestTools, setShowTestTools] = useState(false);
   return (
     <SafeAreaProvider>
-      <AudioEngineDebugScreen />
-      <StatusBar style="auto" />
+      {showTestTools ? (
+        <AudioEngineDebugScreen onClose={() => setShowTestTools(false)} />
+      ) : (
+        <MainScreen onOpenTestTools={() => setShowTestTools(true)} />
+      )}
     </SafeAreaProvider>
   );
 }

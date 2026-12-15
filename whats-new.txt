@@ -1,0 +1,1 @@
+New main screen. Pick your instrument, start listening, and it remembers your instrument for next time. Two-finger double tap starts or stops listening. The screen turns green when in tune and red when not. The old test screen is under Test tools.
