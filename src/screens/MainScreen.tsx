@@ -3,6 +3,7 @@ import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View } from
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Speech from 'expo-speech';
+import { VOICE_NAMES, SPEED_NAMES } from '../speech/speechSettings';
 import * as Application from 'expo-application';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import Tune2MeAudioEngine from '../../modules/tune2me-audio-engine/src/Tune2MeAudioEngineModule';
@@ -10,7 +11,7 @@ import { usePitchDetection } from '../../modules/tune2me-audio-engine/src/usePit
 import { useAudioInputs } from '../../modules/tune2me-audio-engine/src/useAudioInputs';
 import { isInTune, phrase, readNote } from '../pitch/noteReading';
 import { useSpokenReadings } from '../pitch/useSpokenReadings';
-import { announce } from '../pitch/announcer';
+import { announce, chooseBestVoice, configureSpeech, usesAppVoice } from '../pitch/announcer';
 import CycleControl from '../components/CycleControl';
 import MeanderBorder from '../components/MeanderBorder';
 import PentagonFrame from '../components/PentagonFrame';
@@ -32,8 +33,12 @@ const HIT_SLOP = { top: 14, bottom: 14, left: 14, right: 14 };
 type Props = { onOpenTestTools: () => void };
 
 export default function MainScreen({ onOpenTestTools }: Props) {
-  const { loaded, tuning, stepTuning, speakReadings, toggleSpeakReadings, mode, stepMode, toneStyle, stepToneStyle } =
+  const { loaded, tuning, stepTuning, speakReadings, toggleSpeakReadings, mode, stepMode, toneStyle, stepToneStyle, voice, stepVoice, speed, stepSpeed } =
     useSavedSettings();
+  useEffect(() => configureSpeech({ voice, speed }), [voice, speed]);
+  useEffect(() => {
+    chooseBestVoice(Intl.DateTimeFormat().resolvedOptions().locale);
+  }, []);
   const isTones = mode === 'tones';
   const isGuided = mode === 'guided';
   // What the two-finger double tap does in the modes that don't listen on their own.
@@ -100,7 +105,9 @@ export default function MainScreen({ onOpenTestTools }: Props) {
 
   const speakReading = async () => {
     const message = reading ? phrase(reading) : 'No note yet';
-    if (await AccessibilityInfo.isScreenReaderEnabled()) {
+    if (usesAppVoice()) {
+      announce(message);
+    } else if (await AccessibilityInfo.isScreenReaderEnabled()) {
       setTimeout(() => announce(message), SPEAK_DELAY_MS);
     } else {
       Speech.speak(message, { useApplicationAudioSession: false });
@@ -173,6 +180,8 @@ export default function MainScreen({ onOpenTestTools }: Props) {
               </Text>
             )}
             <CycleControl label="Tone sound" value={toneStyleName(toneStyle)} onStep={stepToneStyle} />
+            <CycleControl label="Voice" value={VOICE_NAMES[voice]} onStep={stepVoice} />
+            <CycleControl label="Speech speed" value={SPEED_NAMES[speed]} onStep={stepSpeed} />
           </>
         ) : (
           <>
@@ -222,6 +231,8 @@ export default function MainScreen({ onOpenTestTools }: Props) {
         )}
 
         <CycleControl label="Speak readings" value={speakReadings ? 'On' : 'Off'} onStep={toggleSpeakReadings} />
+        <CycleControl label="Voice" value={VOICE_NAMES[voice]} onStep={stepVoice} />
+        <CycleControl label="Speech speed" value={SPEED_NAMES[speed]} onStep={stepSpeed} />
         <CycleControl label="Input" value={activeInput?.name ?? 'Unknown'} onStep={stepInput} />
 
           </>

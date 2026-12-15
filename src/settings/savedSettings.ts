@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { TUNINGS, Tuning } from '../tunings/tunings';
 import { TONE_STYLE_IDS, ToneStyleId } from '../tones/toneStyles';
 import { nextChoice, validChoice } from './choices';
+import { SPEEDS, SpeedChoice, VOICES, VoiceChoice } from '../speech/speechSettings';
 
 // null is "Chromatic": the nearest note of any kind, no narrowing to an instrument.
 export const TUNING_CHOICES: (Tuning | null)[] = [...TUNINGS, null];
@@ -12,6 +13,8 @@ const TUNING_KEY = 'tune2me.tuningId';
 const SPEAK_KEY = 'tune2me.speakReadings';
 const MODE_KEY = 'tune2me.mode';
 const TONE_STYLE_KEY = 'tune2me.toneStyle';
+const VOICE_KEY = 'tune2me.voice';
+const SPEED_KEY = 'tune2me.speechSpeed';
 const CHROMATIC_ID = 'chromatic';
 
 export const MODES = ['listen', 'tones', 'guided'] as const;
@@ -33,6 +36,8 @@ export function useSavedSettings() {
   const [speakReadings, setSpeakReadings] = useState(true);
   const [mode, setMode] = useState<Mode>('listen');
   const [toneStyle, setToneStyle] = useState<ToneStyleId>('warm');
+  const [voice, setVoice] = useState<VoiceChoice>('app');
+  const [speed, setSpeed] = useState<SpeedChoice>('normal');
 
   useEffect(() => {
     Promise.all([
@@ -40,12 +45,16 @@ export function useSavedSettings() {
       AsyncStorage.getItem(SPEAK_KEY),
       AsyncStorage.getItem(MODE_KEY),
       AsyncStorage.getItem(TONE_STYLE_KEY),
+      AsyncStorage.getItem(VOICE_KEY),
+      AsyncStorage.getItem(SPEED_KEY),
     ])
-      .then(([tuningId, speak, savedMode, savedToneStyle]) => {
+      .then(([tuningId, speak, savedMode, savedToneStyle, savedVoice, savedSpeed]) => {
         setTuningIndex(tuningIndexFor(tuningId));
         setSpeakReadings(speak !== 'off');
         setMode(validChoice(MODES, savedMode));
         setToneStyle(validChoice(TONE_STYLE_IDS, savedToneStyle));
+        setVoice(validChoice(VOICES, savedVoice));
+        setSpeed(validChoice(SPEEDS, savedSpeed));
       })
       // Unreadable settings must not stop the app opening.
       .catch(() => {})
@@ -87,6 +96,22 @@ export function useSavedSettings() {
     });
   }, []);
 
+  const stepVoice = useCallback((step: number) => {
+    setVoice((current) => {
+      const next = nextChoice(VOICES, current, step);
+      AsyncStorage.setItem(VOICE_KEY, next).catch(() => {});
+      return next;
+    });
+  }, []);
+
+  const stepSpeed = useCallback((step: number) => {
+    setSpeed((current) => {
+      const next = nextChoice(SPEEDS, current, step);
+      AsyncStorage.setItem(SPEED_KEY, next).catch(() => {});
+      return next;
+    });
+  }, []);
+
   return {
     loaded,
     tuning: TUNING_CHOICES[tuningIndex],
@@ -97,5 +122,9 @@ export function useSavedSettings() {
     stepMode,
     toneStyle,
     stepToneStyle,
+    voice,
+    stepVoice,
+    speed,
+    stepSpeed,
   };
 }
