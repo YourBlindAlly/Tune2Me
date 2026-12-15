@@ -198,6 +198,10 @@ public class Tune2MeAudioEngineModule: Module {
             mode: .default,
             options: [.mixWithOthers, .allowBluetoothA2DP, .defaultToSpeaker]
         )
+        // The device's audio runs in steps of this length, shared with
+        // VoiceOver. Short steps leave little time to spare on a busy phone and
+        // are heard as clicks; tuning doesn't need them short.
+        try? session.setPreferredIOBufferDuration(0.04)
         try session.setActive(true)
         if needsRecording {
             try applyPreferredInput(session: session)
@@ -356,12 +360,15 @@ public class Tune2MeAudioEngineModule: Module {
 
         let node = AVAudioSourceNode { [weak self] _, _, frameCount, audioBufferList -> OSStatus in
             guard let self = self else { return noErr }
-            let samples = generator.render(frameCount: Int(frameCount), sampleRate: self.currentOutputSampleRate)
             let bufferList = UnsafeMutableAudioBufferListPointer(audioBufferList)
-            for buffer in bufferList {
-                let outPointer = UnsafeMutableBufferPointer<Float>(buffer)
-                for i in 0..<Int(frameCount) {
-                    outPointer[i] = i < samples.count ? samples[i] : 0
+            guard let first = bufferList.first, let data = first.mData else { return noErr }
+            let output = data.assumingMemoryBound(to: Float.self)
+            generator.render(into: output, frameCount: Int(frameCount), sampleRate: self.currentOutputSampleRate)
+            // Any further channels get the same mono signal.
+            if bufferList.count > 1 {
+                for index in 1..<bufferList.count {
+                    guard let destination = bufferList[index].mData else { continue }
+                    memcpy(destination, data, Int(min(first.mDataByteSize, bufferList[index].mDataByteSize)))
                 }
             }
             return noErr

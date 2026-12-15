@@ -121,17 +121,19 @@ final class ToneGenerator {
         lock.unlock()
     }
 
-    /// Renders `frameCount` mono samples at `sampleRate`, advancing the
-    /// internal sample clock regardless of whether a voice is active (so
-    /// a voice's elapsed-time math stays correct across calls).
-    func render(frameCount: Int, sampleRate: Double) -> [Float] {
+    /// Writes `frameCount` mono samples at `sampleRate` straight into
+    /// `output`, advancing the internal sample clock regardless of whether a
+    /// voice is active (so a voice's elapsed-time math stays correct across
+    /// calls). Nothing is allocated here: this runs on the audio thread, where
+    /// waiting on memory can make the whole device's audio glitch.
+    func render(into output: UnsafeMutablePointer<Float>, frameCount: Int, sampleRate: Double) {
         lock.lock()
         let voice = activeVoice
         let startClock = sampleClock
         lastSampleRate = sampleRate
         lock.unlock()
 
-        var output = [Float](repeating: 0, count: frameCount)
+        for frame in 0..<frameCount { output[frame] = 0 }
 
         if let voice = voice {
             for frame in 0..<frameCount {
@@ -166,7 +168,5 @@ final class ToneGenerator {
             activeVoice = nil
         }
         lock.unlock()
-
-        return output
     }
 }

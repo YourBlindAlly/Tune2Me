@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import type { Tuning } from '../tunings/tunings';
 import { createAnnouncementPolicy } from './announcementPolicy';
-import { announce } from './announcer';
+import { announce, isAnnouncing } from './announcer';
 import { phrase, readNote } from './noteReading';
 
 export function useSpokenReadings(frequencyHz: number | null, timestamp: number | null, tuning: Tuning | null, enabled: boolean) {
@@ -16,6 +16,8 @@ export function useSpokenReadings(frequencyHz: number | null, timestamp: number 
     if (!enabled || frequencyHz === null) return;
     AccessibilityInfo.isScreenReaderEnabled().then((isOn) => {
       if (!isOn) return;
+      // Never talk over the last one: a new announcement cuts the old one off with a click.
+      if (isAnnouncing()) return;
       const reading = readNote(frequencyHz, tuning);
       if (policy.shouldSpeak(reading, Date.now())) announce(phrase(reading));
     });

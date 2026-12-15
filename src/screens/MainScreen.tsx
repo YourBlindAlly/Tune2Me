@@ -3,6 +3,7 @@ import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View } from
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Speech from 'expo-speech';
+import * as Application from 'expo-application';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import Tune2MeAudioEngine from '../../modules/tune2me-audio-engine/src/Tune2MeAudioEngineModule';
 import { usePitchDetection } from '../../modules/tune2me-audio-engine/src/usePitchDetection';
@@ -199,6 +200,9 @@ export default function MainScreen({ onOpenTestTools }: Props) {
         <Pressable onPress={openTestTools} style={styles.plainButton} accessibilityRole="button" hitSlop={HIT_SLOP}>
           <Text style={styles.plainText} maxFontSizeMultiplier={MAX_FONT_SCALE}>Test tools</Text>
         </Pressable>
+        <Text style={styles.version} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+          Version {Application.nativeApplicationVersion}, build {Application.nativeBuildVersion}
+        </Text>
       </ScrollView>
     </SafeAreaView>
     </View>
@@ -221,6 +225,7 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   spacer: { flexGrow: 1 },
+  version: { color: colors.creamDim, fontFamily: fonts.body, fontSize: 14, textAlign: 'center' },
   plainButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   plainText: { color: colors.creamDim, fontFamily: fonts.body, fontSize: 16, textDecorationLine: 'underline' },
 });
