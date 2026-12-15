@@ -7,7 +7,8 @@ module.exports = {
     version: '1.0.0',
     orientation: 'portrait',
     icon: './assets/icon.png',
-    userInterfaceStyle: 'light',
+    userInterfaceStyle: 'dark',
+    plugins: ['expo-font'],
     ios: {
       supportsTablet: true,
       bundleIdentifier: isPreview ? 'com.rustyperez.tune2me.preview' : 'com.rustyperez.tune2me',

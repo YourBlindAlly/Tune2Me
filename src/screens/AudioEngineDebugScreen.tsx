@@ -239,7 +239,7 @@ export default function AudioEngineDebugScreen({ onClose }: { onClose: () => voi
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: '#F3E6CC',
   },
   container: {
     padding: 20,
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: 15,
-    color: '#b00020',
+    color: '#6E1423',
     fontWeight: '600',
   },
   sectionLabel: {
@@ -276,13 +276,13 @@ const styles = StyleSheet.create({
   },
   input: {
     borderWidth: 1,
-    borderColor: '#999',
+    borderColor: '#14736F',
     borderRadius: 6,
     padding: 10,
     fontSize: 16,
   },
   button: {
-    backgroundColor: '#1a4fd6',
+    backgroundColor: '#14736F',
     borderRadius: 8,
     paddingVertical: 14,
     paddingHorizontal: 16,

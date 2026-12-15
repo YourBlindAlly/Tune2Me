@@ -11,6 +11,10 @@ import { isInTune, phrase, readNote } from '../pitch/noteReading';
 import { useSpokenReadings } from '../pitch/useSpokenReadings';
 import { announce } from '../pitch/announcer';
 import CycleControl from '../components/CycleControl';
+import MeanderBorder from '../components/MeanderBorder';
+import PentagonFrame from '../components/PentagonFrame';
+import RegularPentagon from '../components/RegularPentagon';
+import { MAX_FONT_SCALE, colors, fonts } from '../theme/theme';
 import { useSavedSettings } from '../settings/savedSettings';
 import { detectionRange, midiToHz } from '../tunings/tunings';
 
@@ -84,8 +88,7 @@ export default function MainScreen({ onOpenTestTools }: Props) {
   if (!loaded) return null;
 
   const shown = reading && isFresh ? reading : null;
-  const background = !shown ? '#fff' : isInTune(shown) ? '#146c2e' : '#a3121f';
-  const ink = shown ? '#fff' : '#111';
+  const background = !shown ? colors.walnut : isInTune(shown) ? colors.forest : colors.maroon;
   const symbol = !shown ? '' : isInTune(shown) ? '✓' : shown.cents < 0 ? '▲' : '▼';
   const error = lastError ?? inputError;
 
@@ -93,8 +96,9 @@ export default function MainScreen({ onOpenTestTools }: Props) {
     // VoiceOver's two-finger double tap starts and stops listening from anywhere.
     <View style={styles.screen} onMagicTap={toggleListening}>
     <SafeAreaView style={[styles.screen, { backgroundColor: background }]} edges={['top', 'bottom']}>
-      <StatusBar style={shown ? 'light' : 'dark'} />
+      <StatusBar style="light" />
       <ScrollView contentContainerStyle={styles.container}>
+        <MeanderBorder />
         <CycleControl label="Instrument" value={tuning?.name ?? 'Chromatic'} onStep={stepTuning} />
 
         <Pressable
@@ -103,7 +107,6 @@ export default function MainScreen({ onOpenTestTools }: Props) {
             const action = event.nativeEvent.actionName;
             if (action === 'increment' || action === 'decrement') toggleListening();
           }}
-          style={styles.listenButton}
           accessibilityRole="adjustable"
           accessibilityLabel="Listening"
           accessibilityValue={{ text: isListening ? 'On' : 'Off' }}
@@ -111,20 +114,31 @@ export default function MainScreen({ onOpenTestTools }: Props) {
           accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
           hitSlop={HIT_SLOP}
         >
-          <Text style={styles.listenText}>{isListening ? 'Stop Listening' : 'Start Listening'}</Text>
+          <PentagonFrame fill={colors.burntOrange} stroke={colors.cream} style={styles.listenFrame}>
+            <Text style={styles.listenText} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+              {isListening ? 'Stop Listening' : 'Start Listening'}
+            </Text>
+          </PentagonFrame>
         </Pressable>
 
         {/* The label stays fixed so VoiceOver doesn't re-read every change. */}
         <Pressable
           onPress={speakReading}
-          style={styles.reading}
           accessibilityRole="button"
           accessibilityLabel="Speak reading"
         >
-          <Text style={[styles.symbol, { color: ink }]}>{symbol}</Text>
-          <Text style={[styles.note, { color: ink }]}>{reading?.note ?? 'No note yet'}</Text>
-          <Text style={[styles.detail, { color: ink }]}>{reading ? phrase(reading).replace(`${reading.note}, `, '') : ''}</Text>
+          <RegularPentagon>
+            <Text style={styles.symbol} maxFontSizeMultiplier={MAX_FONT_SCALE}>{symbol}</Text>
+            <Text style={styles.note} adjustsFontSizeToFit numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+              {reading?.note ?? 'No note yet'}
+            </Text>
+            <Text style={styles.detail} adjustsFontSizeToFit numberOfLines={2} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+              {reading ? phrase(reading).replace(`${reading.note}, `, '') : ''}
+            </Text>
+          </RegularPentagon>
         </Pressable>
+
+        <MeanderBorder />
 
         {error && (
           <Text style={styles.errorText} accessibilityLiveRegion="polite">
@@ -136,8 +150,9 @@ export default function MainScreen({ onOpenTestTools }: Props) {
         <CycleControl label="Input" value={activeInput?.name ?? 'Unknown'} onStep={stepInput} />
 
         <View style={styles.spacer} />
+        <MeanderBorder />
         <Pressable onPress={openTestTools} style={styles.plainButton} accessibilityRole="button" hitSlop={HIT_SLOP}>
-          <Text style={styles.plainText}>Test tools</Text>
+          <Text style={styles.plainText} maxFontSizeMultiplier={MAX_FONT_SCALE}>Test tools</Text>
         </Pressable>
       </ScrollView>
     </SafeAreaView>
@@ -147,23 +162,20 @@ export default function MainScreen({ onOpenTestTools }: Props) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  container: { flexGrow: 1, padding: 20, gap: 14 },
-  listenButton: {
-    backgroundColor: '#1a4fd6',
-    borderColor: '#fff',
-    borderWidth: 2,
-    borderRadius: 10,
-    minHeight: 72,
-    alignItems: 'center',
-    justifyContent: 'center',
+  container: { flexGrow: 1, padding: 20, gap: 16 },
+  listenFrame: { minHeight: 76 },
+  listenText: { color: colors.cream, fontFamily: fonts.bodyBold, fontSize: 24 },
+  symbol: { color: colors.cream, fontFamily: fonts.display, fontSize: 44, lineHeight: 50 },
+  note: { color: colors.cream, fontFamily: fonts.display, fontSize: 60, textAlign: 'center', maxWidth: '70%' },
+  detail: { color: colors.cream, fontFamily: fonts.bodyBold, fontSize: 24, textAlign: 'center', maxWidth: '60%' },
+  errorText: {
+    backgroundColor: colors.errorBackground,
+    color: colors.errorText,
+    fontFamily: fonts.bodyBold,
+    fontSize: 16,
+    padding: 12,
   },
-  listenText: { color: '#fff', fontSize: 22, fontWeight: '700' },
-  reading: { minHeight: 260, alignItems: 'center', justifyContent: 'center' },
-  symbol: { fontSize: 72, fontWeight: '700' },
-  note: { fontSize: 56, fontWeight: '800', textAlign: 'center' },
-  detail: { fontSize: 28, fontWeight: '600', textAlign: 'center' },
-  errorText: { backgroundColor: '#fff', color: '#b00020', fontSize: 15, fontWeight: '600', padding: 10 },
   spacer: { flexGrow: 1 },
-  plainButton: { backgroundColor: '#fff', borderRadius: 8, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  plainText: { color: '#1a4fd6', fontSize: 16, fontWeight: '600' },
+  plainButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  plainText: { color: colors.creamDim, fontFamily: fonts.body, fontSize: 16, textDecorationLine: 'underline' },
 });

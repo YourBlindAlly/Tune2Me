@@ -30,3 +30,7 @@ Run the "Build and publish ad hoc" workflow (`build-adhoc.yml`) by hand, then in
 ## Expo HAS CHANGED
 
 Read the exact versioned docs at https://docs.expo.dev/versions/v57.0.0/ before writing any code.
+
+## Look and feel
+
+Follows Rusty's style guide (`Grane Synth/App Style Guide.md`). Agreed look: dark walnut background, cream type, teal controls, burnt orange for the one main action, forest green for in tune and maroon for out of tune (never fire-engine red, never stock iOS blue). Fonts: Fraunces for note names, Atkinson Hyperlegible for everything else. Buttons and the note display are pentagons (`src/components/PentagonFrame.tsx`, `RegularPentagon.tsx`); sections are divided by a Greek key border (`MeanderBorder.tsx`). All ornament is hidden from VoiceOver. Colors and fonts live in `src/theme/theme.ts`.
