@@ -11,11 +11,11 @@ export type NoteReading = {
 
 const NAMES = ['C', 'C sharp', 'D', 'D sharp', 'E', 'F', 'F sharp', 'G', 'G sharp', 'A', 'A sharp', 'B'];
 
-function noteName(midi: number): string {
+export function noteName(midi: number): string {
   return NAMES[((midi % 12) + 12) % 12];
 }
 
-function stringName(midi: number, notes: number[]): string {
+export function stringName(midi: number, notes: number[]): string {
   const name = noteName(midi);
   const sameName = notes.filter((note) => noteName(note) === name);
   if (sameName.length < 2) return name;

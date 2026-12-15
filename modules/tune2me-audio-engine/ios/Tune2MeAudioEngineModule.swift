@@ -109,19 +109,23 @@ public class Tune2MeAudioEngineModule: Module {
             self.stopListening()
         }.runOnQueue(.main)
 
-        AsyncFunction("playTone") { (frequencyHz: Double, durationSeconds: Double) throws -> Void in
+        AsyncFunction("playTone") { (frequencyHz: Double, durationSeconds: Double, timbre: String) throws -> Void in
             guard !self.isDroneModeActive else { return }
             // Only request recording capability if we're already listening
             // (Mode 3's simultaneous play+listen). A standalone tone (Mode
             // 1, mic never touched) uses .playback instead of
             // .playAndRecord - see ensureEngineRunning()/configureSession().
             try self.ensureEngineRunning(needsRecording: self.isListening)
-            self.toneGenerator.play(frequencyHz: frequencyHz, durationSeconds: durationSeconds)
+            self.toneGenerator.play(
+                frequencyHz: frequencyHz,
+                durationSeconds: durationSeconds,
+                timbre: ToneTimbre(rawValue: timbre) ?? .warm
+            )
         }.runOnQueue(.main)
 
         Function("stopTone") {
             guard !self.isDroneModeActive else { return }
-            self.toneGenerator.stop()
+            self.toneGenerator.fadeOut()
         }
 
         Function("getCurrentInputPortName") { () -> String? in

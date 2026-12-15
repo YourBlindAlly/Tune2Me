@@ -18,7 +18,7 @@ const stub = {
   },
   async setInput(_uid: string | null): Promise<void> {},
   setPitchRange(_minHz: number, _maxHz: number): void {},
-  async playTone(_frequencyHz: number, _durationSeconds: number): Promise<void> {
+  async playTone(_frequencyHz: number, _durationSeconds: number, _timbre: string): Promise<void> {
     console.warn('Tune2MeAudioEngine: tone playback is not available on web.');
   },
   stopTone(): void {},

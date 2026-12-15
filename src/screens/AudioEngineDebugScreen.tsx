@@ -86,7 +86,7 @@ export default function AudioEngineDebugScreen({ onClose }: { onClose: () => voi
     const frequency = parseFloat(toneFrequencyText);
     if (!Number.isFinite(frequency) || frequency <= 0) return;
     try {
-      await Tune2MeAudioEngine.playTone(frequency, durationSeconds);
+      await Tune2MeAudioEngine.playTone(frequency, durationSeconds, 'warm');
       setToneError(null);
     } catch (error) {
       setToneError(error instanceof Error ? error.message : String(error));

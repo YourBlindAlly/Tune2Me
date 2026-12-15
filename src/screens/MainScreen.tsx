@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -13,7 +13,9 @@ import { announce } from '../pitch/announcer';
 import CycleControl from '../components/CycleControl';
 import MeanderBorder from '../components/MeanderBorder';
 import PentagonFrame from '../components/PentagonFrame';
+import ReferenceTones from '../components/ReferenceTones';
 import RegularPentagon from '../components/RegularPentagon';
+import { toneStyleName } from '../tones/toneStyles';
 import { MAX_FONT_SCALE, colors, fonts } from '../theme/theme';
 import { useSavedSettings } from '../settings/savedSettings';
 import { detectionRange, midiToHz } from '../tunings/tunings';
@@ -27,7 +29,14 @@ const HIT_SLOP = { top: 14, bottom: 14, left: 14, right: 14 };
 type Props = { onOpenTestTools: () => void };
 
 export default function MainScreen({ onOpenTestTools }: Props) {
-  const { loaded, tuning, stepTuning, speakReadings, toggleSpeakReadings } = useSavedSettings();
+  const { loaded, tuning, stepTuning, speakReadings, toggleSpeakReadings, mode, stepMode, toneStyle, stepToneStyle } =
+    useSavedSettings();
+  const isTones = mode === 'tones';
+  const stopTone = useRef<() => void>(() => {});
+  const registerStop = useCallback((stop: () => void) => {
+    stopTone.current = stop;
+  }, []);
+  const [toneError, setToneError] = useState<string | null>(null);
   const { inputs, activeInput, chooseInput, inputError } = useAudioInputs();
   const { latestPitch, isListening, lastError, start, stop, clearReading } = usePitchDetection(
     tuning?.notes.map(midiToHz) ?? [],
@@ -61,7 +70,19 @@ export default function MainScreen({ onOpenTestTools }: Props) {
     };
   }, [isListening]);
 
+  // Reference tones need an instrument with strings.
+  useEffect(() => {
+    if (loaded && isTones && tuning === null) stepTuning(1, true);
+  }, [loaded, isTones, tuning, stepTuning]);
+
   const toggleListening = () => (isListening ? stop() : start());
+  const magicTap = () => (isTones ? stopTone.current() : toggleListening());
+
+  const changeMode = async (step: number) => {
+    if (!isTones && isListening) await stop();
+    setToneError(null);
+    stepMode(step);
+  };
 
   const stepInput = (step: number) => {
     if (inputs.length === 0) return;
@@ -87,20 +108,41 @@ export default function MainScreen({ onOpenTestTools }: Props) {
   // The saved instrument appears first time, rather than a default that changes.
   if (!loaded) return null;
 
-  const shown = reading && isFresh ? reading : null;
+  const shown = !isTones && reading && isFresh ? reading : null;
   const background = !shown ? colors.walnut : isInTune(shown) ? colors.forest : colors.maroon;
   const symbol = !shown ? '' : isInTune(shown) ? '✓' : shown.cents < 0 ? '▲' : '▼';
-  const error = lastError ?? inputError;
+  const error = isTones ? toneError : (lastError ?? inputError);
 
   return (
-    // VoiceOver's two-finger double tap starts and stops listening from anywhere.
-    <View style={styles.screen} onMagicTap={toggleListening}>
+    // VoiceOver's two-finger double tap starts and stops listening, or stops the tone, from anywhere.
+    <View style={styles.screen} onMagicTap={magicTap}>
     <SafeAreaView style={[styles.screen, { backgroundColor: background }]} edges={['top', 'bottom']}>
       <StatusBar style="light" />
       <ScrollView contentContainerStyle={styles.container}>
         <MeanderBorder />
-        <CycleControl label="Instrument" value={tuning?.name ?? 'Chromatic'} onStep={stepTuning} />
+        <CycleControl label="Mode" value={isTones ? 'Reference tones' : 'Tune by listening'} onStep={changeMode} />
+        <CycleControl
+          label="Instrument"
+          value={tuning?.name ?? 'Chromatic'}
+          onStep={(step) => stepTuning(step, isTones)}
+        />
 
+        {isTones ? (
+          <>
+            <MeanderBorder />
+            {tuning && (
+              <ReferenceTones tuning={tuning} toneStyle={toneStyle} registerStop={registerStop} onError={setToneError} />
+            )}
+            <MeanderBorder />
+            {error && (
+              <Text style={styles.errorText} accessibilityLiveRegion="polite">
+                Error: {error}
+              </Text>
+            )}
+            <CycleControl label="Tone sound" value={toneStyleName(toneStyle)} onStep={stepToneStyle} />
+          </>
+        ) : (
+          <>
         <Pressable
           onPress={toggleListening}
           onAccessibilityAction={(event) => {
@@ -148,6 +190,9 @@ export default function MainScreen({ onOpenTestTools }: Props) {
 
         <CycleControl label="Speak readings" value={speakReadings ? 'On' : 'Off'} onStep={toggleSpeakReadings} />
         <CycleControl label="Input" value={activeInput?.name ?? 'Unknown'} onStep={stepInput} />
+
+          </>
+        )}
 
         <View style={styles.spacer} />
         <MeanderBorder />

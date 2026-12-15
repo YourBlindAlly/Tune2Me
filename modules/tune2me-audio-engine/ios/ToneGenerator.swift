@@ -19,28 +19,54 @@ import Foundation
 // negligible in practice — but if Phase 1's on-device testing turns up any
 // audio glitches/dropouts, this is the first place to look, and the fix
 // would be a lock-free ring buffer or atomic instead.
+
+/// The sound of a tone. All are steady in pitch, so they are easy to tune against.
+enum ToneTimbre: String {
+    /// Steady, soft and a little reedy.
+    case warm
+    /// A bare sine wave.
+    case pure
+    /// Bright to start and dying away like a string, higher overtones first.
+    case plucked
+
+    /// (harmonic multiple, relative amplitude), fundamental first.
+    var harmonics: [(multiple: Double, amplitude: Double)] {
+        switch self {
+        case .warm: return [(1, 1.0), (2, 0.5), (3, 0.25), (4, 0.1)]
+        case .pure: return [(1, 1.0)]
+        case .plucked: return [(1, 1.0), (2, 0.6), (3, 0.35), (4, 0.2), (5, 0.1)]
+        }
+    }
+
+    var attackSeconds: Double {
+        self == .plucked ? 0.004 : 0.02
+    }
+
+    /// Seconds for the fundamental to fall to 1/e of its level; 0 never decays.
+    /// Overtone n decays n times faster.
+    var decaySeconds: Double {
+        self == .plucked ? 2.2 : 0
+    }
+
+    var amplitudeSum: Double {
+        harmonics.reduce(0) { $0 + $1.amplitude }
+    }
+}
+
 final class ToneGenerator {
     private struct Voice {
         let frequencyHz: Double
         let startSample: Double
         let durationSeconds: Double
+        let timbre: ToneTimbre
     }
 
-    // (harmonic multiple, relative amplitude) — fundamental dominant, each
-    // overtone quieter than the last.
-    private static let harmonics: [(multiple: Double, amplitude: Double)] = [
-        (1.0, 1.0),
-        (2.0, 0.5),
-        (3.0, 0.25),
-    ]
-    private static let harmonicAmplitudeSum = harmonics.reduce(0) { $0 + $1.amplitude }
-
-    private static let attackSeconds = 0.01
     private static let releaseSeconds = 0.08
     private static let outputGain = 0.3
 
     private var activeVoice: Voice?
     private var sampleClock: Double = 0
+    private var lastSampleRate: Double = 44100
     private let lock = NSLock()
 
     /// Whether a tone is currently sounding — used by the module to decide
@@ -60,9 +86,9 @@ final class ToneGenerator {
 
     /// Starts playing `frequencyHz` for `durationSeconds`, replacing
     /// whatever tone (if any) is currently sounding.
-    func play(frequencyHz: Double, durationSeconds: Double) {
+    func play(frequencyHz: Double, durationSeconds: Double, timbre: ToneTimbre = .warm) {
         lock.lock()
-        activeVoice = Voice(frequencyHz: frequencyHz, startSample: sampleClock, durationSeconds: durationSeconds)
+        activeVoice = Voice(frequencyHz: frequencyHz, startSample: sampleClock, durationSeconds: durationSeconds, timbre: timbre)
         lock.unlock()
     }
 
@@ -77,6 +103,24 @@ final class ToneGenerator {
         lock.unlock()
     }
 
+    /// Ends the tone with a short fade instead of cutting it, which clicks.
+    func fadeOut() {
+        lock.lock()
+        if let voice = activeVoice {
+            let elapsed = (sampleClock - voice.startSample) / lastSampleRate
+            let endsAt = elapsed + Self.releaseSeconds
+            if endsAt < voice.durationSeconds {
+                activeVoice = Voice(
+                    frequencyHz: voice.frequencyHz,
+                    startSample: voice.startSample,
+                    durationSeconds: endsAt,
+                    timbre: voice.timbre
+                )
+            }
+        }
+        lock.unlock()
+    }
+
     /// Renders `frameCount` mono samples at `sampleRate`, advancing the
     /// internal sample clock regardless of whether a voice is active (so
     /// a voice's elapsed-time math stays correct across calls).
@@ -84,6 +128,7 @@ final class ToneGenerator {
         lock.lock()
         let voice = activeVoice
         let startClock = sampleClock
+        lastSampleRate = sampleRate
         lock.unlock()
 
         var output = [Float](repeating: 0, count: frameCount)
@@ -93,15 +138,20 @@ final class ToneGenerator {
                 let elapsed = (startClock + Double(frame) - voice.startSample) / sampleRate
                 guard elapsed >= 0 && elapsed < voice.durationSeconds else { continue }
 
+                let timbre = voice.timbre
                 var sample: Double = 0
-                for harmonic in Self.harmonics {
-                    sample += harmonic.amplitude * sin(2 * .pi * voice.frequencyHz * harmonic.multiple * elapsed)
+                for harmonic in timbre.harmonics {
+                    var level = harmonic.amplitude
+                    if timbre.decaySeconds > 0 {
+                        level *= exp(-elapsed * harmonic.multiple / timbre.decaySeconds)
+                    }
+                    sample += level * sin(2 * .pi * voice.frequencyHz * harmonic.multiple * elapsed)
                 }
-                sample /= Self.harmonicAmplitudeSum
+                sample /= timbre.amplitudeSum
 
                 var envelope = 1.0
-                if elapsed < Self.attackSeconds {
-                    envelope = elapsed / Self.attackSeconds
+                if elapsed < timbre.attackSeconds {
+                    envelope = elapsed / timbre.attackSeconds
                 } else if elapsed > voice.durationSeconds - Self.releaseSeconds {
                     envelope = max(0, (voice.durationSeconds - elapsed) / Self.releaseSeconds)
                 }

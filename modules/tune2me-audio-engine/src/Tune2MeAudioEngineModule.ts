@@ -37,7 +37,8 @@ declare class Tune2MeAudioEngineModule extends NativeModule<Tune2MeAudioEngineEv
   setInput(uid: string | null): Promise<void>;
   /** Only pitches between these are reported. */
   setPitchRange(minHz: number, maxHz: number): void;
-  playTone(frequencyHz: number, durationSeconds: number): Promise<void>;
+  /** timbre: "warm", "pure" or "plucked". */
+  playTone(frequencyHz: number, durationSeconds: number, timbre: string): Promise<void>;
   stopTone(): void;
   getCurrentInputPortName(): string | null;
   /** Mode 3's "drone" experiment: plays frequencyHz continuously while listening, using voice processing (echo cancellation) to stay loud. */
