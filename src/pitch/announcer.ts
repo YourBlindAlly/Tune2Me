@@ -9,6 +9,8 @@ const MAX_SPEECH_MS = 2500;
 const TAIL_MS = 150;
 
 let quietAfter = 0;
+// Kept apart so the end of an announcement can't cut a tone's quiet time short.
+let toneQuietAfter = 0;
 let listening = false;
 
 export function announce(message: string): void {
@@ -24,6 +26,11 @@ export function announce(message: string): void {
   AccessibilityInfo.announceForAccessibility(`, ${message}`);
 }
 
+/** The app is about to play a sound the mic would hear: ignore pitches for a while. */
+export function holdQuiet(ms: number): void {
+  toneQuietAfter = Math.max(toneQuietAfter, Date.now() + ms);
+}
+
 export function isAnnouncing(): boolean {
-  return Date.now() < quietAfter;
+  return Date.now() < Math.max(quietAfter, toneQuietAfter);
 }

@@ -15,6 +15,7 @@ import CycleControl from '../components/CycleControl';
 import MeanderBorder from '../components/MeanderBorder';
 import PentagonFrame from '../components/PentagonFrame';
 import ReferenceTones from '../components/ReferenceTones';
+import TuneToMe, { Indicator } from '../components/TuneToMe';
 import RegularPentagon from '../components/RegularPentagon';
 import { toneStyleName } from '../tones/toneStyles';
 import { MAX_FONT_SCALE, colors, fonts } from '../theme/theme';
@@ -25,6 +26,7 @@ import { detectionRange, midiToHz } from '../tunings/tunings';
 const INDICATOR_HOLD_MS = 4000;
 // Lets VoiceOver finish repeating the button's name before the reading.
 const SPEAK_DELAY_MS = 600;
+const MODE_NAMES = { listen: 'Tune by listening', tones: 'Reference tones', guided: 'Tune to me' } as const;
 const HIT_SLOP = { top: 14, bottom: 14, left: 14, right: 14 };
 
 type Props = { onOpenTestTools: () => void };
@@ -33,10 +35,13 @@ export default function MainScreen({ onOpenTestTools }: Props) {
   const { loaded, tuning, stepTuning, speakReadings, toggleSpeakReadings, mode, stepMode, toneStyle, stepToneStyle } =
     useSavedSettings();
   const isTones = mode === 'tones';
-  const stopTone = useRef<() => void>(() => {});
-  const registerStop = useCallback((stop: () => void) => {
-    stopTone.current = stop;
+  const isGuided = mode === 'guided';
+  // What the two-finger double tap does in the modes that don't listen on their own.
+  const modeAction = useRef<() => void>(() => {});
+  const registerStop = useCallback((action: () => void) => {
+    modeAction.current = action;
   }, []);
+  const [indicator, setIndicator] = useState<Indicator>('none');
   const [toneError, setToneError] = useState<string | null>(null);
   const { inputs, activeInput, chooseInput, inputError } = useAudioInputs();
   const { latestPitch, isListening, lastError, start, stop, clearReading } = usePitchDetection(
@@ -73,14 +78,15 @@ export default function MainScreen({ onOpenTestTools }: Props) {
 
   // Reference tones need an instrument with strings.
   useEffect(() => {
-    if (loaded && isTones && tuning === null) stepTuning(1, true);
-  }, [loaded, isTones, tuning, stepTuning]);
+    if (loaded && mode !== 'listen' && tuning === null) stepTuning(1, true);
+  }, [loaded, mode, tuning, stepTuning]);
 
   const toggleListening = () => (isListening ? stop() : start());
-  const magicTap = () => (isTones ? stopTone.current() : toggleListening());
+  const magicTap = () => (mode === 'listen' ? toggleListening() : modeAction.current());
 
   const changeMode = async (step: number) => {
-    if (!isTones && isListening) await stop();
+    if (mode === 'listen' && isListening) await stop();
+    setIndicator('none');
     setToneError(null);
     stepMode(step);
   };
@@ -110,9 +116,11 @@ export default function MainScreen({ onOpenTestTools }: Props) {
   if (!loaded) return null;
 
   const shown = !isTones && reading && isFresh ? reading : null;
-  const background = !shown ? colors.walnut : isInTune(shown) ? colors.forest : colors.maroon;
+  const guidedBackground = indicator === 'good' ? colors.forest : indicator === 'off' ? colors.maroon : colors.walnut;
+  const listenBackground = !shown ? colors.walnut : isInTune(shown) ? colors.forest : colors.maroon;
+  const background = isGuided ? guidedBackground : listenBackground;
   const symbol = !shown ? '' : isInTune(shown) ? '✓' : shown.cents < 0 ? '▲' : '▼';
-  const error = isTones ? toneError : (lastError ?? inputError);
+  const error = mode === 'listen' ? (lastError ?? inputError) : toneError;
 
   return (
     // VoiceOver's two-finger double tap starts and stops listening, or stops the tone, from anywhere.
@@ -121,11 +129,11 @@ export default function MainScreen({ onOpenTestTools }: Props) {
       <StatusBar style="light" />
       <ScrollView contentContainerStyle={styles.container}>
         <MeanderBorder />
-        <CycleControl label="Mode" value={isTones ? 'Reference tones' : 'Tune by listening'} onStep={changeMode} />
+        <CycleControl label="Mode" value={MODE_NAMES[mode]} onStep={changeMode} />
         <CycleControl
           label="Instrument"
           value={tuning?.name ?? 'Chromatic'}
-          onStep={(step) => stepTuning(step, isTones)}
+          onStep={(step) => stepTuning(step, mode !== 'listen')}
         />
 
         {isTones ? (
@@ -133,6 +141,30 @@ export default function MainScreen({ onOpenTestTools }: Props) {
             <MeanderBorder />
             {tuning && (
               <ReferenceTones tuning={tuning} toneStyle={toneStyle} registerStop={registerStop} onError={setToneError} />
+            )}
+            <MeanderBorder />
+            {error && (
+              <Text style={styles.errorText} accessibilityLiveRegion="polite">
+                Error: {error}
+              </Text>
+            )}
+            <CycleControl label="Tone sound" value={toneStyleName(toneStyle)} onStep={stepToneStyle} />
+          </>
+        ) : isGuided ? (
+          <>
+            <MeanderBorder />
+            {tuning && (
+              <TuneToMe
+                tuning={tuning}
+                toneStyle={toneStyle}
+                latestPitch={latestPitch}
+                isListening={isListening}
+                startListening={start}
+                stopListening={stop}
+                registerAction={registerStop}
+                onIndicator={setIndicator}
+                onError={setToneError}
+              />
             )}
             <MeanderBorder />
             {error && (

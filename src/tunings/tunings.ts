@@ -5,6 +5,12 @@ export type Tuning = {
   id: string;
   name: string;
   notes: number[];
+  /**
+   * The strings in the order Tune to Me works through them, when that differs
+   * from `notes`. Each step lists the notes that count, the first being the one
+   * played; a ukulele's G may be low or high.
+   */
+  guide?: number[][];
 };
 
 export type PitchRange = { minHz: number; maxHz: number };
@@ -14,7 +20,7 @@ export const TUNINGS: Tuning[] = [
   { id: 'guitar-drop-d', name: 'Guitar, drop D', notes: [38, 45, 50, 55, 59, 64] },
   { id: 'bass-standard', name: 'Bass', notes: [28, 33, 38, 43] },
   // Either G is accepted, so one choice serves a low-G and a high-G ukulele.
-  { id: 'ukulele-standard', name: 'Ukulele', notes: [55, 67, 60, 64, 69] },
+  { id: 'ukulele-standard', name: 'Ukulele', notes: [55, 67, 60, 64, 69], guide: [[67, 55], [60], [64], [69]] },
   { id: 'violin-standard', name: 'Violin', notes: [55, 62, 69, 76] },
   { id: 'mandolin-standard', name: 'Mandolin', notes: [55, 62, 69, 76] },
   { id: 'mandola-standard', name: 'Mandola', notes: [48, 55, 62, 69] },

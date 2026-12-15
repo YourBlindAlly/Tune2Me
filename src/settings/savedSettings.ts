@@ -14,7 +14,7 @@ const MODE_KEY = 'tune2me.mode';
 const TONE_STYLE_KEY = 'tune2me.toneStyle';
 const CHROMATIC_ID = 'chromatic';
 
-export const MODES = ['listen', 'tones'] as const;
+export const MODES = ['listen', 'tones', 'guided'] as const;
 export type Mode = (typeof MODES)[number];
 
 export function tuningIdAt(index: number): string {
