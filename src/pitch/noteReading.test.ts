@@ -10,6 +10,12 @@ test('names the nearest string and how far off it is', () => {
   expect(phrase(readNote(148, guitar))).toBe('D, 14 cents sharp');
 });
 
+test('leaves the note out when it has already been said', () => {
+  expect(phrase(readNote(108.9, guitar), false)).toBe('17 cents flat');
+  expect(phrase(readNote(110, guitar), false)).toBe('in tune');
+  expect(phrase(readNote(73.42, guitar), false)).toBe('2 semitones flat');
+});
+
 test('tells the two E strings apart', () => {
   expect(phrase(readNote(82.41, guitar))).toBe('Low E, in tune');
   expect(phrase(readNote(329.63, guitar))).toBe('High E, in tune');

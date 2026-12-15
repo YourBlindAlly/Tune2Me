@@ -19,7 +19,8 @@ export function useSpokenReadings(frequencyHz: number | null, timestamp: number 
       // Never talk over the last one: a new announcement cuts the old one off with a click.
       if (isAnnouncing()) return;
       const reading = readNote(frequencyHz, tuning);
-      if (policy.shouldSpeak(reading, Date.now())) announce(phrase(reading));
+      const announcement = policy.shouldSpeak(reading, Date.now());
+      if (announcement) announce(phrase(reading, announcement.includeNote));
     });
     // A new reading is what triggers speech; a change of tuning clears it.
   }, [timestamp]);

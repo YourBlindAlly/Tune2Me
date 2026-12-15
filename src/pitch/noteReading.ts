@@ -38,11 +38,13 @@ export function isInTune(reading: NoteReading): boolean {
   return Math.abs(reading.cents) <= IN_TUNE_CENTS;
 }
 
-export function phrase(reading: NoteReading): string {
-  if (isInTune(reading)) return `${reading.note}, in tune`;
+/** "A, 17 cents flat", or just "17 cents flat" when the note was already said. */
+export function phrase(reading: NoteReading, includeNote = true): string {
+  const lead = includeNote ? `${reading.note}, ` : '';
+  if (isInTune(reading)) return `${lead}in tune`;
   const direction = reading.cents < 0 ? 'flat' : 'sharp';
   const size = Math.abs(reading.cents);
-  if (size < 100) return `${reading.note}, ${size} cents ${direction}`;
+  if (size < 100) return `${lead}${size} cents ${direction}`;
   const semitones = Math.round(size / 100);
-  return `${reading.note}, ${semitones} ${semitones === 1 ? 'semitone' : 'semitones'} ${direction}`;
+  return `${lead}${semitones} ${semitones === 1 ? 'semitone' : 'semitones'} ${direction}`;
 }

@@ -176,7 +176,7 @@ export default function MainScreen({ onOpenTestTools }: Props) {
               {reading?.note ?? 'No note yet'}
             </Text>
             <Text style={styles.detail} adjustsFontSizeToFit numberOfLines={2} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-              {reading ? phrase(reading).replace(`${reading.note}, `, '') : ''}
+              {reading ? phrase(reading, false) : ''}
             </Text>
           </RegularPentagon>
         </Pressable>
