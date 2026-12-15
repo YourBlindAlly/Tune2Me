@@ -67,6 +67,14 @@ final class ToneGenerator {
     private var activeVoice: Voice?
     private var sampleClock: Double = 0
     private var lastSampleRate: Double = 44100
+
+    // A whisper of noise, far below hearing, played whenever the engine runs.
+    // Phone speakers and Bluetooth headphones switch their amplifier off after
+    // a spell of pure digital silence and take a moment to wake, which clips the
+    // first part of the next sound, here VoiceOver's first syllable. Never
+    // quite silent means it never switches off.
+    private static let keepAwakeLevel: Float = 0.0002
+    private var noiseState: UInt32 = 2463534242
     private let lock = NSLock()
 
     /// Whether a tone is currently sounding — used by the module to decide
@@ -133,7 +141,16 @@ final class ToneGenerator {
         lastSampleRate = sampleRate
         lock.unlock()
 
-        for frame in 0..<frameCount { output[frame] = 0 }
+        // Only the audio thread touches the noise generator (xorshift).
+        var noise = noiseState
+        for frame in 0..<frameCount {
+            noise ^= noise << 13
+            noise ^= noise >> 17
+            noise ^= noise << 5
+            let unit = Float(noise) / Float(UInt32.max) * 2 - 1
+            output[frame] = unit * Self.keepAwakeLevel
+        }
+        noiseState = noise
 
         if let voice = voice {
             for frame in 0..<frameCount {
@@ -158,7 +175,7 @@ final class ToneGenerator {
                     envelope = max(0, (voice.durationSeconds - elapsed) / Self.releaseSeconds)
                 }
 
-                output[frame] = Float(sample * envelope * Self.outputGain)
+                output[frame] += Float(sample * envelope * Self.outputGain)
             }
         }
 
