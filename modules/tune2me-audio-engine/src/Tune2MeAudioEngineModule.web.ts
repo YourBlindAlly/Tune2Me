@@ -22,6 +22,8 @@ const stub = {
     console.warn('Tune2MeAudioEngine: tone playback is not available on web.');
   },
   stopTone(): void {},
+  setKeepAwakeNoise(_enabled: boolean): void {},
+  setIOBufferDuration(_seconds: number): void {},
   getCurrentInputPortName(): string | null {
     return null;
   },

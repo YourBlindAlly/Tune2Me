@@ -51,6 +51,8 @@ public class Tune2MeAudioEngineModule: Module {
     private var routeObserver: NSObjectProtocol?
     private var configChangeObserver: NSObjectProtocol?
     private var isDroneModeActive = false
+    // nil leaves the system's own choice alone.
+    private var preferredIOBufferSeconds: Double?
 
     // nil means the built-in mic.
     private var selectedInputUID: String?
@@ -120,6 +122,16 @@ public class Tune2MeAudioEngineModule: Module {
                 timbre: ToneTimbre(rawValue: timbre) ?? .warm
             )
         }.runOnQueue(.main)
+
+        // Speech-clipping experiments, driven from the Test tools screen.
+        Function("setKeepAwakeNoise") { (enabled: Bool) in
+            self.toneGenerator.keepAwakeEnabled = enabled
+        }
+
+        Function("setIOBufferDuration") { (seconds: Double) in
+            self.preferredIOBufferSeconds = seconds
+            try? AVAudioSession.sharedInstance().setPreferredIOBufferDuration(seconds)
+        }
 
         Function("stopTone") {
             guard !self.isDroneModeActive else { return }
@@ -201,7 +213,9 @@ public class Tune2MeAudioEngineModule: Module {
         // The device's audio runs in steps of this length, shared with
         // VoiceOver. Short steps leave little time to spare on a busy phone and
         // are heard as clicks; tuning doesn't need them short.
-        try? session.setPreferredIOBufferDuration(0.04)
+        if let seconds = preferredIOBufferSeconds {
+            try? session.setPreferredIOBufferDuration(seconds)
+        }
         try session.setActive(true)
         if needsRecording {
             try applyPreferredInput(session: session)

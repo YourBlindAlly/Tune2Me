@@ -40,6 +40,10 @@ declare class Tune2MeAudioEngineModule extends NativeModule<Tune2MeAudioEngineEv
   /** timbre: "warm", "pure" or "plucked". */
   playTone(frequencyHz: number, durationSeconds: number, timbre: string): Promise<void>;
   stopTone(): void;
+  /** Experiment: an inaudible noise that keeps the audio hardware from switching off. */
+  setKeepAwakeNoise(enabled: boolean): void;
+  /** Experiment: the length of the device's audio steps, in seconds. */
+  setIOBufferDuration(seconds: number): void;
   getCurrentInputPortName(): string | null;
   /** Mode 3's "drone" experiment: plays frequencyHz continuously while listening, using voice processing (echo cancellation) to stay loud. */
   startDroneListening(frequencyHz: number): Promise<void>;

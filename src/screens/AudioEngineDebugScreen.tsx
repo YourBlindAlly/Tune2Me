@@ -8,6 +8,7 @@ import { requireMicrophonePermission } from '../../modules/tune2me-audio-engine/
 import { phrase, readNote } from '../pitch/noteReading';
 import { useSpokenReadings } from '../pitch/useSpokenReadings';
 import CycleControl from '../components/CycleControl';
+import SpeechTest from '../components/SpeechTest';
 import { TUNINGS, detectionRange, midiToHz } from '../tunings/tunings';
 
 // null is "Chromatic": the nearest note of any kind, no narrowing to an instrument.
@@ -125,6 +126,8 @@ export default function AudioEngineDebugScreen({ onClose }: { onClose: () => voi
       <CycleControl label="Input" value={activeInput?.name ?? 'Unknown'} onStep={stepInput} />
       <CycleControl label="Tuning" value={tuning?.name ?? 'Chromatic'} onStep={stepTuning} />
       <CycleControl label="Speak readings" value={speakReadings ? 'On' : 'Off'} onStep={() => setSpeakReadings((on) => !on)} />
+
+      <SpeechTest />
 
       <View accessible accessibilityLabel="Live pitch reading — use Speak Current Reading for a spoken value">
         <Text style={styles.readout}>

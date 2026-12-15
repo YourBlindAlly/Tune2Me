@@ -74,6 +74,8 @@ final class ToneGenerator {
     // first part of the next sound, here VoiceOver's first syllable. Never
     // quite silent means it never switches off.
     private static let keepAwakeLevel: Float = 0.0002
+    /// Off by default: being tried on a phone to see whether it helps.
+    var keepAwakeEnabled = false
     private var noiseState: UInt32 = 2463534242
     private let lock = NSLock()
 
@@ -143,12 +145,13 @@ final class ToneGenerator {
 
         // Only the audio thread touches the noise generator (xorshift).
         var noise = noiseState
+        let noiseLevel: Float = keepAwakeEnabled ? Self.keepAwakeLevel : 0
         for frame in 0..<frameCount {
             noise ^= noise << 13
             noise ^= noise >> 17
             noise ^= noise << 5
             let unit = Float(noise) / Float(UInt32.max) * 2 - 1
-            output[frame] = unit * Self.keepAwakeLevel
+            output[frame] = unit * noiseLevel
         }
         noiseState = noise
 
