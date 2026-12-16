@@ -30,9 +30,9 @@ const SPEAK_DELAY_MS = 600;
 const MODE_NAMES = { listen: 'Tune by listening', tones: 'Reference tones', guided: 'Tune to me' } as const;
 const HIT_SLOP = { top: 14, bottom: 14, left: 14, right: 14 };
 
-type Props = { onOpenTestTools: () => void };
+type Props = { onOpenTestTools: () => void; onOpenHelp: () => void };
 
-export default function MainScreen({ onOpenTestTools }: Props) {
+export default function MainScreen({ onOpenTestTools, onOpenHelp }: Props) {
   const { loaded, tuning, stepTuning, speakReadings, toggleSpeakReadings, mode, stepMode, toneStyle, stepToneStyle, voice, stepVoice, speed, stepSpeed, tuningNotes, stepToneInstrument, toneLength, stepToneLength, referenceA, stepReferenceA } =
     useSavedSettings();
   // Set while rendering, so every frequency worked out below already uses it.
@@ -122,6 +122,11 @@ export default function MainScreen({ onOpenTestTools }: Props) {
   };
 
   const referenceControl = <CycleControl label="Reference A" value={`${referenceA} Hz`} onStep={stepReferenceA} />;
+
+  const openHelp = async () => {
+    await stop();
+    onOpenHelp();
+  };
 
   // The saved instrument appears first time, rather than a default that changes.
   if (!loaded) return null;
@@ -257,6 +262,9 @@ export default function MainScreen({ onOpenTestTools }: Props) {
 
         <View style={styles.spacer} />
         <MeanderBorder />
+        <Pressable onPress={openHelp} style={styles.plainButton} accessibilityRole="button" hitSlop={HIT_SLOP}>
+          <Text style={styles.plainText} maxFontSizeMultiplier={MAX_FONT_SCALE}>Help and privacy</Text>
+        </Pressable>
         <Pressable onPress={openTestTools} style={styles.plainButton} accessibilityRole="button" hitSlop={HIT_SLOP}>
           <Text style={styles.plainText} maxFontSizeMultiplier={MAX_FONT_SCALE}>Test tools</Text>
         </Pressable>
