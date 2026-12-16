@@ -50,3 +50,10 @@ test('readings follow the chosen reference A', () => {
   expect(phrase(readNote(108, guitar))).toBe('A, 40 cents flat');
   setReferenceA('440');
 });
+
+test('vihuela strings, with its high A, D and G', () => {
+  const vihuela = byId('vihuela-standard');
+  expect([220, 293.66, 392, 246.94, 329.63].map((hz) => phrase(readNote(hz, vihuela)))).toEqual(
+    ['A', 'D', 'G', 'B', 'E'].map((note) => `${note}, in tune`),
+  );
+});

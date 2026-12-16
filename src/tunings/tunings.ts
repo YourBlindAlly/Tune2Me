@@ -21,6 +21,8 @@ export const TUNINGS: Tuning[] = [
   { id: 'bass-standard', name: 'Bass', notes: [28, 33, 38, 43] },
   // Either G is accepted, so one choice serves a low-G and a high-G ukulele.
   { id: 'ukulele-standard', name: 'Ukulele', notes: [55, 67, 60, 64, 69], guide: [[67, 55], [60], [64], [69]] },
+  // The mariachi vihuela: A, D and G sit an octave above a guitar's.
+  { id: 'vihuela-standard', name: 'Vihuela', notes: [57, 62, 67, 59, 64] },
   { id: 'violin-standard', name: 'Violin', notes: [55, 62, 69, 76] },
   { id: 'mandolin-standard', name: 'Mandolin', notes: [55, 62, 69, 76] },
   { id: 'mandola-standard', name: 'Mandola', notes: [48, 55, 62, 69] },

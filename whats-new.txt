@@ -1,1 +1,1 @@
-New Settings screen: speak readings, voice, speech speed, input, tone sound, tone length and Reference A moved there. Swipe up now means on, start, faster or higher, and swipe down the opposite. When you plug in a pickup or interface, the app offers to use it.
+Vihuela added to the instrument list.
