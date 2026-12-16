@@ -38,6 +38,16 @@ enum ToneTimbre: String {
         }
     }
 
+    /// Below this a phone speaker barely reproduces the fundamental.
+    static let lowNoteHz = 190.0
+
+    /// Low notes get one and two octaves above, in tune with the note, so they
+    /// can be heard. The third harmonic is left out: on a small speaker it is
+    /// heard as a different note.
+    func harmonics(for frequencyHz: Double) -> [(multiple: Double, amplitude: Double)] {
+        frequencyHz < Self.lowNoteHz ? [(1, 1.0), (2, 1.0), (4, 0.6)] : harmonics
+    }
+
     var attackSeconds: Double {
         self == .plucked ? 0.004 : 0.02
     }
@@ -46,10 +56,6 @@ enum ToneTimbre: String {
     /// Overtone n decays n times faster.
     var decaySeconds: Double {
         self == .plucked ? 2.2 : 0
-    }
-
-    var amplitudeSum: Double {
-        harmonics.reduce(0) { $0 + $1.amplitude }
     }
 }
 
@@ -162,14 +168,15 @@ final class ToneGenerator {
 
                 let timbre = voice.timbre
                 var sample: Double = 0
-                for harmonic in timbre.harmonics {
+                let harmonics = timbre.harmonics(for: voice.frequencyHz)
+                for harmonic in harmonics {
                     var level = harmonic.amplitude
                     if timbre.decaySeconds > 0 {
                         level *= exp(-elapsed * harmonic.multiple / timbre.decaySeconds)
                     }
                     sample += level * sin(2 * .pi * voice.frequencyHz * harmonic.multiple * elapsed)
                 }
-                sample /= timbre.amplitudeSum
+                sample /= harmonics.reduce(0) { $0 + $1.amplitude }
 
                 var envelope = 1.0
                 if elapsed < timbre.attackSeconds {

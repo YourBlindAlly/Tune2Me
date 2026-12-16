@@ -1,1 +1,1 @@
-The app can now say readings in its own voice instead of VoiceOver, which was the clean one in your speech test. Voice and Speech speed are new controls (App voice is the default). It also picks a better downloaded voice if you have one. Includes the new Tune to Me mode.
+Low strings (E, A, D on guitar) now add the same note one and two octaves up, so the tone can be heard on the phone speaker. Tune to me no longer speaks readings while it listens. More changes to Tune to me are still being discussed.
