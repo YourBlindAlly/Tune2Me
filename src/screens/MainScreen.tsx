@@ -53,7 +53,7 @@ export default function MainScreen({ onOpenTestTools }: Props) {
     tuning?.notes.map(midiToHz) ?? [],
   );
   const reading = latestPitch ? readNote(latestPitch.frequencyHz, tuning) : null;
-  useSpokenReadings(latestPitch?.frequencyHz ?? null, latestPitch?.timestamp ?? null, tuning, speakReadings);
+  useSpokenReadings(latestPitch?.frequencyHz ?? null, latestPitch?.timestamp ?? null, tuning, speakReadings && mode === 'listen');
 
   useEffect(() => {
     const { minHz, maxHz } = detectionRange(tuning);
