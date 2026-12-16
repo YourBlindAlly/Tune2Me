@@ -4,14 +4,34 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Tune2MeAudioEngine, { AudioInput } from './Tune2MeAudioEngineModule';
 import { subscribeToRouteChange } from './pitchEventBus';
 import { inputChangeMessage } from './inputChangeMessage';
+import { InputAnswers, inputToOffer } from './inputOffer';
 
 const STORAGE_KEY = 'tune2me.inputUid';
+const ANSWERS_KEY = 'tune2me.inputAnswers';
+
+async function loadAnswers(): Promise<InputAnswers> {
+  try {
+    return JSON.parse((await AsyncStorage.getItem(ANSWERS_KEY)) ?? '{}') ?? {};
+  } catch {
+    return {};
+  }
+}
 
 // The inputs iOS reports, and the user's remembered choice between them.
 export function useAudioInputs() {
   const [inputs, setInputs] = useState<AudioInput[]>([]);
   const [inputError, setInputError] = useState<string | null>(null);
   const inputsRef = useRef<AudioInput[]>([]);
+  const [answers, setAnswers] = useState<InputAnswers | null>(null);
+  const answersRef = useRef<InputAnswers>({});
+
+  const remember = useCallback((uids: string[], use: boolean) => {
+    const next = { ...answersRef.current };
+    for (const uid of uids) next[uid] = use;
+    answersRef.current = next;
+    setAnswers(next);
+    AsyncStorage.setItem(ANSWERS_KEY, JSON.stringify(next)).catch(() => {});
+  }, []);
   // Only the newest refresh may apply its result.
   const requestId = useRef(0);
 
@@ -20,7 +40,9 @@ export function useAudioInputs() {
     try {
       const next = await Tune2MeAudioEngine.listInputs();
       if (id !== requestId.current) return;
-      const message = announce ? inputChangeMessage(inputsRef.current, next) : null;
+      const offered = inputToOffer(next, answersRef.current);
+      const changed = announce ? inputChangeMessage(inputsRef.current, next) : null;
+      const message = changed && offered ? `${changed} To use ${offered.name}, choose it on the main screen.` : changed;
       inputsRef.current = next;
       setInputs(next);
       setInputError(null);
@@ -32,6 +54,8 @@ export function useAudioInputs() {
 
   useEffect(() => {
     const restore = async () => {
+      answersRef.current = await loadAnswers();
+      setAnswers(answersRef.current);
       try {
         const saved = await AsyncStorage.getItem(STORAGE_KEY);
         await Tune2MeAudioEngine.setInput(saved);
@@ -62,6 +86,26 @@ export function useAudioInputs() {
   );
 
   const activeInput = inputs.find((input) => input.isActive) ?? null;
+  // Something plugged in that hasn't been asked about yet.
+  const offer = answers ? inputToOffer(inputs, answers) : null;
 
-  return { inputs, activeInput, chooseInput, inputError };
+  const acceptOffer = () => {
+    if (!offer) return;
+    remember([offer.uid], true);
+    chooseInput(offer);
+  };
+  const declineOffer = () => {
+    if (offer) remember([offer.uid], false);
+  };
+  // Choosing by hand also answers the question for what is plugged in.
+  const pickInput = (input: AudioInput) => {
+    remember(
+      inputs.filter((other) => !other.isBuiltIn).map((other) => other.uid),
+      false,
+    );
+    if (!input.isBuiltIn) remember([input.uid], true);
+    return chooseInput(input);
+  };
+
+  return { inputs, activeInput, chooseInput: pickInput, inputError, offer, acceptOffer, declineOffer };
 }

@@ -7,7 +7,8 @@ export const HELP_SECTIONS: HelpSection[] = [
   {
     heading: 'Getting around',
     paragraphs: [
-      'Controls such as Mode and Instrument change when you swipe up or down on them with VoiceOver. Without VoiceOver, tap them.',
+      'With VoiceOver, swipe up or down on a control to change it. Up means on, start, faster or higher. Down means off, stop, slower or lower. Lists such as Mode and Instrument move forward and back. Without VoiceOver, tap.',
+      'Things you set once, such as the voice, input and Reference A, are in Settings near the bottom of the main screen.',
       'A two finger double tap starts or stops whatever the current mode does: listening, a reference tone, or Tune to me.',
       'The app remembers your instrument, mode and settings.',
     ],
@@ -23,7 +24,7 @@ export const HELP_SECTIONS: HelpSection[] = [
   {
     heading: 'Reference tones',
     paragraphs: [
-      'Tap a string to hear it, and tune by ear. Tone length can be 8 seconds, or until you stop it.',
+      'Tap a string to hear it, and tune by ear. Tone length, in Settings, can be 8 seconds or until you stop it.',
       'Swipe the Instrument control to Tuning notes for Concert A, B flat, F and C.',
     ],
   },
@@ -38,9 +39,9 @@ export const HELP_SECTIONS: HelpSection[] = [
     heading: 'Tips',
     paragraphs: [
       'In a loud room, hold the phone against the body of your guitar or other instrument so it picks up the vibration.',
-      'If the start of spoken notes gets cut off, change the Voice setting. Try App voice first, or VoiceOver if you like it better.',
+      'If the start of spoken notes gets cut off, change the Voice setting in Settings. Try App voice first, or VoiceOver if you like it better.',
       'App voice has its own Speech speed setting.',
-      'To use a pickup, interface or headset microphone, choose it with the Input control. The phone microphone is used unless you pick something else.',
+      'When you plug in a pickup, interface or headset microphone, the app offers to use it. You can change your mind with Input in Settings. The phone microphone is used unless you pick something else.',
       'Reference A is normally 440 hertz. Change it only if the people you play with tune to something else.',
     ],
   },

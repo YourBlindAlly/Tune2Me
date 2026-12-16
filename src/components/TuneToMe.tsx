@@ -198,12 +198,13 @@ export default function TuneToMe(props: Props) {
         onPress={toggle}
         onAccessibilityAction={(event) => {
           const action = event.nativeEvent.actionName;
-          if (action === 'increment' || action === 'decrement') toggle();
+          // Swipe up starts, swipe down stops.
+          if ((action === 'increment' && !running) || (action === 'decrement' && running)) toggle();
         }}
         accessibilityRole="adjustable"
         accessibilityLabel="Tune to me"
         accessibilityValue={{ text: running ? 'On' : 'Off' }}
-        accessibilityHint="Swipe up or down to start or stop, or double tap"
+        accessibilityHint="Swipe up to start, down to stop, or double tap"
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}
       >

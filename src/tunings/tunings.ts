@@ -40,6 +40,8 @@ export const RANGE_MARGIN_SEMITONES = 4;
 // The pitch of the A above middle C that everything else is worked out from.
 export const REFERENCE_A_CHOICES = ['440', '442', '432'] as const;
 export type ReferenceA = (typeof REFERENCE_A_CHOICES)[number];
+/** Lowest first, for swiping up to go higher. */
+export const REFERENCE_A_ORDER: readonly ReferenceA[] = ['432', '440', '442'];
 
 let referenceHz = 440;
 

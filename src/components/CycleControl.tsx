@@ -5,20 +5,22 @@ import { MAX_FONT_SCALE, colors, fonts } from '../theme/theme';
 type Props = {
   label: string;
   value: string;
-  /** +1 for the next choice, -1 for the previous one. */
+  /** +1 for swipe up (next, higher or on), -1 for swipe down (previous, lower or off). */
   onStep: (step: number) => void;
+  /** What a tap does, when it isn't simply the same as swiping up. */
+  onTap?: () => void;
+  hint?: string;
 };
 
-// Steps through a list of choices: swipe up or down with VoiceOver, or tap for
-// the next one. See AGENTS.md on why this is an "adjustable" control.
-export default function CycleControl({ label, value, onStep }: Props) {
+// A setting changed by swiping up or down with VoiceOver, or by tapping. See AGENTS.md on why this is an "adjustable" control.
+export default function CycleControl({ label, value, onStep, onTap, hint = 'Swipe up or down to change' }: Props) {
   return (
     <Pressable
-      onPress={() => onStep(1)}
+      onPress={onTap ?? (() => onStep(1))}
       accessibilityRole="adjustable"
       accessibilityLabel={label}
       accessibilityValue={{ text: value }}
-      accessibilityHint="Swipe up or down to change"
+      accessibilityHint={hint}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(event) => {
         if (event.nativeEvent.actionName === 'increment') onStep(1);

@@ -1,1 +1,1 @@
-New app icon: a tuning fork with a note head in a teal pentagon. New Help and privacy link near the bottom of the main screen. Also includes the tuning notes, held tones and Reference A from the last build.
+New Settings screen: speak readings, voice, speech speed, input, tone sound, tone length and Reference A moved there. Swipe up now means on, start, faster or higher, and swipe down the opposite. When you plug in a pickup or interface, the app offers to use it.

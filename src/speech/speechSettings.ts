@@ -6,6 +6,8 @@ export const VOICE_NAMES: Record<VoiceChoice, string> = { app: 'App voice', voic
 
 export const SPEEDS = ['normal', 'fast', 'faster', 'slow'] as const;
 export type SpeedChoice = (typeof SPEEDS)[number];
+/** Slowest first, for swiping up to go faster. */
+export const SPEED_ORDER: readonly SpeedChoice[] = ['slow', 'normal', 'fast', 'faster'];
 export const SPEED_NAMES: Record<SpeedChoice, string> = { normal: 'Normal', fast: 'Fast', faster: 'Faster', slow: 'Slow' };
 export const SPEED_RATES: Record<SpeedChoice, number> = { normal: 1.0, fast: 1.25, faster: 1.5, slow: 0.85 };
 

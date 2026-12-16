@@ -1,11 +1,11 @@
 // What the main screen remembers between launches.
 import { useCallback, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { REFERENCE_A_CHOICES, ReferenceA, TUNINGS, Tuning } from '../tunings/tunings';
+import { REFERENCE_A_CHOICES, REFERENCE_A_ORDER, ReferenceA, TUNINGS, Tuning } from '../tunings/tunings';
 import { TONE_LENGTHS, TONE_STYLE_IDS, ToneLength, ToneStyleId } from '../tones/toneStyles';
 import { stepToneSet } from '../tones/tuningNotes';
-import { nextChoice, validChoice } from './choices';
-import { SPEEDS, SpeedChoice, VOICES, VoiceChoice } from '../speech/speechSettings';
+import { clampChoice, nextChoice, validChoice } from './choices';
+import { SPEEDS, SPEED_ORDER, SpeedChoice, VOICES, VoiceChoice } from '../speech/speechSettings';
 
 // null is "Chromatic": the nearest note of any kind, no narrowing to an instrument.
 export const TUNING_CHOICES: (Tuning | null)[] = [...TUNINGS, null];
@@ -98,27 +98,24 @@ export function useSavedSettings() {
     [tuningIndex, tuningNotes],
   );
 
-  const stepToneLength = useCallback((step: number) => {
-    setToneLength((current) => {
-      const next = nextChoice(TONE_LENGTHS, current, step);
-      AsyncStorage.setItem(LENGTH_KEY, next).catch(() => {});
-      return next;
-    });
+  // Up is "until stopped", down is timed.
+  const setLength = useCallback((next: ToneLength) => {
+    setToneLength(next);
+    AsyncStorage.setItem(LENGTH_KEY, next).catch(() => {});
   }, []);
 
-  const stepReferenceA = useCallback((step: number) => {
+  // Swiping stops at the ends; a tap goes round.
+  const stepReferenceA = useCallback((step: number, wrap = false) => {
     setReference((current) => {
-      const next = nextChoice(REFERENCE_A_CHOICES, current, step);
+      const next = (wrap ? nextChoice : clampChoice)(REFERENCE_A_ORDER, current, step);
       AsyncStorage.setItem(REFERENCE_KEY, next).catch(() => {});
       return next;
     });
   }, []);
 
-  const toggleSpeakReadings = useCallback(() => {
-    setSpeakReadings((on) => {
-      AsyncStorage.setItem(SPEAK_KEY, on ? 'off' : 'on').catch(() => {});
-      return !on;
-    });
+  const setSpeaking = useCallback((on: boolean) => {
+    setSpeakReadings(on);
+    AsyncStorage.setItem(SPEAK_KEY, on ? 'on' : 'off').catch(() => {});
   }, []);
 
   const stepMode = useCallback((step: number) => {
@@ -145,9 +142,9 @@ export function useSavedSettings() {
     });
   }, []);
 
-  const stepSpeed = useCallback((step: number) => {
+  const stepSpeed = useCallback((step: number, wrap = false) => {
     setSpeed((current) => {
-      const next = nextChoice(SPEEDS, current, step);
+      const next = (wrap ? nextChoice : clampChoice)(SPEED_ORDER, current, step);
       AsyncStorage.setItem(SPEED_KEY, next).catch(() => {});
       return next;
     });
@@ -160,11 +157,11 @@ export function useSavedSettings() {
     tuningNotes,
     stepToneInstrument,
     toneLength,
-    stepToneLength,
+    setLength,
     referenceA,
     stepReferenceA,
     speakReadings,
-    toggleSpeakReadings,
+    setSpeaking,
     mode,
     stepMode,
     toneStyle,

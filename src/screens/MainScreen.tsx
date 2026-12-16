@@ -3,7 +3,6 @@ import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View } from
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Speech from 'expo-speech';
-import { VOICE_NAMES, SPEED_NAMES } from '../speech/speechSettings';
 import * as Application from 'expo-application';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import Tune2MeAudioEngine from '../../modules/tune2me-audio-engine/src/Tune2MeAudioEngineModule';
@@ -18,7 +17,7 @@ import PentagonFrame from '../components/PentagonFrame';
 import ReferenceTones from '../components/ReferenceTones';
 import TuneToMe, { Indicator } from '../components/TuneToMe';
 import RegularPentagon from '../components/RegularPentagon';
-import { TONE_LENGTH_NAMES, toneStyleName } from '../tones/toneStyles';
+import SettingsScreen from './SettingsScreen';
 import { MAX_FONT_SCALE, colors, fonts } from '../theme/theme';
 import { useSavedSettings } from '../settings/savedSettings';
 import { detectionRange, midiToHz, setReferenceA } from '../tunings/tunings';
@@ -33,8 +32,10 @@ const HIT_SLOP = { top: 14, bottom: 14, left: 14, right: 14 };
 type Props = { onOpenTestTools: () => void; onOpenHelp: () => void };
 
 export default function MainScreen({ onOpenTestTools, onOpenHelp }: Props) {
-  const { loaded, tuning, stepTuning, speakReadings, toggleSpeakReadings, mode, stepMode, toneStyle, stepToneStyle, voice, stepVoice, speed, stepSpeed, tuningNotes, stepToneInstrument, toneLength, stepToneLength, referenceA, stepReferenceA } =
-    useSavedSettings();
+  const settings = useSavedSettings();
+  const { loaded, tuning, stepTuning, speakReadings, mode, stepMode, toneStyle, voice, speed, tuningNotes, stepToneInstrument, toneLength, referenceA } =
+    settings;
+  const [showSettings, setShowSettings] = useState(false);
   // Set while rendering, so every frequency worked out below already uses it.
   setReferenceA(referenceA);
   useEffect(() => configureSpeech({ voice, speed }), [voice, speed]);
@@ -50,7 +51,7 @@ export default function MainScreen({ onOpenTestTools, onOpenHelp }: Props) {
   }, []);
   const [indicator, setIndicator] = useState<Indicator>('none');
   const [toneError, setToneError] = useState<string | null>(null);
-  const { inputs, activeInput, chooseInput, inputError } = useAudioInputs();
+  const { inputs, activeInput, chooseInput, inputError, offer, acceptOffer, declineOffer } = useAudioInputs();
   const { latestPitch, isListening, lastError, start, stop, clearReading } = usePitchDetection(
     tuning?.notes.map(midiToHz) ?? [],
   );
@@ -89,6 +90,10 @@ export default function MainScreen({ onOpenTestTools, onOpenHelp }: Props) {
   }, [loaded, mode, tuning, stepTuning]);
 
   const toggleListening = () => (isListening ? stop() : start());
+  // Swipe up starts and swipe down stops.
+  const setListening = (on: boolean) => {
+    if (on !== isListening) toggleListening();
+  };
   const magicTap = () => (mode === 'listen' ? toggleListening() : modeAction.current());
 
   const changeMode = async (step: number) => {
@@ -121,11 +126,15 @@ export default function MainScreen({ onOpenTestTools, onOpenHelp }: Props) {
     onOpenTestTools();
   };
 
-  const referenceControl = <CycleControl label="Reference A" value={`${referenceA} Hz`} onStep={stepReferenceA} />;
-
   const openHelp = async () => {
     await stop();
     onOpenHelp();
+  };
+
+  const openSettings = async () => {
+    await stop();
+    setIndicator('none');
+    setShowSettings(true);
   };
 
   // The saved instrument appears first time, rather than a default that changes.
@@ -138,6 +147,30 @@ export default function MainScreen({ onOpenTestTools, onOpenHelp }: Props) {
   const symbol = !shown ? '' : isInTune(shown) ? '✓' : shown.cents < 0 ? '▲' : '▼';
   const error = mode === 'listen' ? (lastError ?? inputError) : toneError;
 
+  if (showSettings) {
+    return (
+      <SettingsScreen
+        settings={settings}
+        inputName={activeInput?.name ?? 'Unknown'}
+        onStepInput={stepInput}
+        onClose={() => setShowSettings(false)}
+      />
+    );
+  }
+
+  const inputOffer = offer && !isTones && (
+    <View style={styles.offer}>
+      <Pressable onPress={acceptOffer} accessibilityRole="button" accessibilityLabel={`${offer.name} connected. Use it`}>
+        <PentagonFrame fill={colors.burntOrange} stroke={colors.cream}>
+          <Text style={styles.listenText} maxFontSizeMultiplier={MAX_FONT_SCALE}>Use {offer.name}</Text>
+        </PentagonFrame>
+      </Pressable>
+      <Pressable onPress={declineOffer} style={styles.plainButton} accessibilityRole="button" hitSlop={HIT_SLOP}>
+        <Text style={styles.plainText} maxFontSizeMultiplier={MAX_FONT_SCALE}>Not now</Text>
+      </Pressable>
+    </View>
+  );
+
   return (
     // VoiceOver's two-finger double tap starts and stops listening, or stops the tone, from anywhere.
     <View style={styles.screen} onMagicTap={magicTap}>
@@ -145,6 +178,7 @@ export default function MainScreen({ onOpenTestTools, onOpenHelp }: Props) {
       <StatusBar style="light" />
       <ScrollView contentContainerStyle={styles.container}>
         <MeanderBorder />
+        {inputOffer}
         <CycleControl label="Mode" value={MODE_NAMES[mode]} onStep={changeMode} />
         <CycleControl
           label="Instrument"
@@ -173,9 +207,6 @@ export default function MainScreen({ onOpenTestTools, onOpenHelp }: Props) {
                 Error: {error}
               </Text>
             )}
-            <CycleControl label="Tone sound" value={toneStyleName(toneStyle)} onStep={stepToneStyle} />
-            <CycleControl label="Tone length" value={TONE_LENGTH_NAMES[toneLength]} onStep={stepToneLength} />
-            {referenceControl}
           </>
         ) : isGuided ? (
           <>
@@ -199,10 +230,6 @@ export default function MainScreen({ onOpenTestTools, onOpenHelp }: Props) {
                 Error: {error}
               </Text>
             )}
-            <CycleControl label="Tone sound" value={toneStyleName(toneStyle)} onStep={stepToneStyle} />
-            <CycleControl label="Voice" value={VOICE_NAMES[voice]} onStep={stepVoice} />
-            <CycleControl label="Speech speed" value={SPEED_NAMES[speed]} onStep={stepSpeed} />
-            {referenceControl}
           </>
         ) : (
           <>
@@ -210,12 +237,13 @@ export default function MainScreen({ onOpenTestTools, onOpenHelp }: Props) {
           onPress={toggleListening}
           onAccessibilityAction={(event) => {
             const action = event.nativeEvent.actionName;
-            if (action === 'increment' || action === 'decrement') toggleListening();
+            if (action === 'increment') setListening(true);
+            if (action === 'decrement') setListening(false);
           }}
           accessibilityRole="adjustable"
           accessibilityLabel="Listening"
           accessibilityValue={{ text: isListening ? 'On' : 'Off' }}
-          accessibilityHint="Swipe up or down to toggle, or double tap"
+          accessibilityHint="Swipe up to start, down to stop, or double tap"
           accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
           hitSlop={HIT_SLOP}
         >
@@ -251,17 +279,15 @@ export default function MainScreen({ onOpenTestTools, onOpenHelp }: Props) {
           </Text>
         )}
 
-        <CycleControl label="Speak readings" value={speakReadings ? 'On' : 'Off'} onStep={toggleSpeakReadings} />
-        <CycleControl label="Voice" value={VOICE_NAMES[voice]} onStep={stepVoice} />
-        <CycleControl label="Speech speed" value={SPEED_NAMES[speed]} onStep={stepSpeed} />
-        <CycleControl label="Input" value={activeInput?.name ?? 'Unknown'} onStep={stepInput} />
-        {referenceControl}
 
           </>
         )}
 
         <View style={styles.spacer} />
         <MeanderBorder />
+        <Pressable onPress={openSettings} style={styles.plainButton} accessibilityRole="button" hitSlop={HIT_SLOP}>
+          <Text style={styles.plainText} maxFontSizeMultiplier={MAX_FONT_SCALE}>Settings</Text>
+        </Pressable>
         <Pressable onPress={openHelp} style={styles.plainButton} accessibilityRole="button" hitSlop={HIT_SLOP}>
           <Text style={styles.plainText} maxFontSizeMultiplier={MAX_FONT_SCALE}>Help and privacy</Text>
         </Pressable>
@@ -293,6 +319,7 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   spacer: { flexGrow: 1 },
+  offer: { gap: 8 },
   version: { color: colors.creamDim, fontFamily: fonts.body, fontSize: 14, textAlign: 'center' },
   plainButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   plainText: { color: colors.creamDim, fontFamily: fonts.body, fontSize: 16, textDecorationLine: 'underline' },

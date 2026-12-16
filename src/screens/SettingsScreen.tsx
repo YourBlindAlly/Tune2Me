@@ -1,0 +1,79 @@
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import CycleControl from '../components/CycleControl';
+import MeanderBorder from '../components/MeanderBorder';
+import PentagonFrame from '../components/PentagonFrame';
+import { useSavedSettings } from '../settings/savedSettings';
+import { SPEED_NAMES, VOICE_NAMES } from '../speech/speechSettings';
+import { TONE_LENGTH_NAMES, toneStyleName } from '../tones/toneStyles';
+import { MAX_FONT_SCALE, colors, fonts } from '../theme/theme';
+
+type Props = {
+  /** The main screen's own settings, so a change is in place on the way back. */
+  settings: ReturnType<typeof useSavedSettings>;
+  inputName: string;
+  onStepInput: (step: number) => void;
+  onClose: () => void;
+};
+
+// Things set once and left alone.
+export default function SettingsScreen({ settings, inputName, onStepInput, onClose }: Props) {
+  const { speakReadings, setSpeaking, voice, stepVoice, speed, stepSpeed, toneStyle, stepToneStyle } = settings;
+  const { toneLength, setLength, referenceA, stepReferenceA } = settings;
+  return (
+    // VoiceOver's two-finger scrub goes back.
+    <View style={styles.screen} onAccessibilityEscape={onClose}>
+      <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+        <ScrollView contentContainerStyle={styles.container}>
+          <Pressable onPress={onClose} accessibilityRole="button">
+            <PentagonFrame fill={colors.burntOrange} stroke={colors.cream}>
+              <Text style={styles.back} maxFontSizeMultiplier={MAX_FONT_SCALE}>Back</Text>
+            </PentagonFrame>
+          </Pressable>
+          <Text style={styles.title} accessibilityRole="header">
+            Settings
+          </Text>
+          <MeanderBorder />
+          <CycleControl
+            label="Speak readings"
+            value={speakReadings ? 'On' : 'Off'}
+            hint="Swipe up for on, down for off"
+            onStep={(step) => setSpeaking(step > 0)}
+            onTap={() => setSpeaking(!speakReadings)}
+          />
+          <CycleControl label="Voice" value={VOICE_NAMES[voice]} onStep={stepVoice} />
+          <CycleControl
+            label="Speech speed"
+            value={SPEED_NAMES[speed]}
+            hint="Swipe up for faster, down for slower"
+            onStep={stepSpeed}
+            onTap={() => stepSpeed(1, true)}
+          />
+          <CycleControl label="Input" value={inputName} onStep={onStepInput} />
+          <CycleControl label="Tone sound" value={toneStyleName(toneStyle)} onStep={stepToneStyle} />
+          <CycleControl
+            label="Tone length"
+            value={TONE_LENGTH_NAMES[toneLength]}
+            hint="Swipe up for until stopped, down for 8 seconds"
+            onStep={(step) => setLength(step > 0 ? 'held' : 'timed')}
+            onTap={() => setLength(toneLength === 'held' ? 'timed' : 'held')}
+          />
+          <CycleControl
+            label="Reference A"
+            value={`${referenceA} Hz`}
+            hint="Swipe up for higher, down for lower"
+            onStep={stepReferenceA}
+            onTap={() => stepReferenceA(1, true)}
+          />
+        </ScrollView>
+      </SafeAreaView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.walnut },
+  container: { padding: 20, gap: 16 },
+  back: { color: colors.cream, fontFamily: fonts.bodyBold, fontSize: 22 },
+  title: { color: colors.cream, fontFamily: fonts.display, fontSize: 34 },
+});
