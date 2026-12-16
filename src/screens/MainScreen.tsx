@@ -18,10 +18,10 @@ import PentagonFrame from '../components/PentagonFrame';
 import ReferenceTones from '../components/ReferenceTones';
 import TuneToMe, { Indicator } from '../components/TuneToMe';
 import RegularPentagon from '../components/RegularPentagon';
-import { toneStyleName } from '../tones/toneStyles';
+import { TONE_LENGTH_NAMES, toneStyleName } from '../tones/toneStyles';
 import { MAX_FONT_SCALE, colors, fonts } from '../theme/theme';
 import { useSavedSettings } from '../settings/savedSettings';
-import { detectionRange, midiToHz } from '../tunings/tunings';
+import { detectionRange, midiToHz, setReferenceA } from '../tunings/tunings';
 
 // How long the green or red screen stays after the last note was heard.
 const INDICATOR_HOLD_MS = 4000;
@@ -33,8 +33,10 @@ const HIT_SLOP = { top: 14, bottom: 14, left: 14, right: 14 };
 type Props = { onOpenTestTools: () => void };
 
 export default function MainScreen({ onOpenTestTools }: Props) {
-  const { loaded, tuning, stepTuning, speakReadings, toggleSpeakReadings, mode, stepMode, toneStyle, stepToneStyle, voice, stepVoice, speed, stepSpeed } =
+  const { loaded, tuning, stepTuning, speakReadings, toggleSpeakReadings, mode, stepMode, toneStyle, stepToneStyle, voice, stepVoice, speed, stepSpeed, tuningNotes, stepToneInstrument, toneLength, stepToneLength, referenceA, stepReferenceA } =
     useSavedSettings();
+  // Set while rendering, so every frequency worked out below already uses it.
+  setReferenceA(referenceA);
   useEffect(() => configureSpeech({ voice, speed }), [voice, speed]);
   useEffect(() => {
     chooseBestVoice(Intl.DateTimeFormat().resolvedOptions().locale);
@@ -59,7 +61,7 @@ export default function MainScreen({ onOpenTestTools }: Props) {
     const { minHz, maxHz } = detectionRange(tuning);
     Tune2MeAudioEngine.setPitchRange(minHz, maxHz);
     clearReading();
-  }, [tuning, clearReading]);
+  }, [tuning, referenceA, clearReading]);
 
   const [isFresh, setIsFresh] = useState(false);
   useEffect(() => {
@@ -119,6 +121,8 @@ export default function MainScreen({ onOpenTestTools }: Props) {
     onOpenTestTools();
   };
 
+  const referenceControl = <CycleControl label="Reference A" value={`${referenceA} Hz`} onStep={stepReferenceA} />;
+
   // The saved instrument appears first time, rather than a default that changes.
   if (!loaded) return null;
 
@@ -139,15 +143,24 @@ export default function MainScreen({ onOpenTestTools }: Props) {
         <CycleControl label="Mode" value={MODE_NAMES[mode]} onStep={changeMode} />
         <CycleControl
           label="Instrument"
-          value={tuning?.name ?? 'Chromatic'}
-          onStep={(step) => stepTuning(step, mode !== 'listen')}
+          value={isTones && tuningNotes ? 'Tuning notes' : (tuning?.name ?? 'Chromatic')}
+          onStep={(step) => (isTones ? stepToneInstrument(step) : stepTuning(step, mode !== 'listen'))}
         />
 
         {isTones ? (
           <>
             <MeanderBorder />
             {tuning && (
-              <ReferenceTones tuning={tuning} toneStyle={toneStyle} registerStop={registerStop} onError={setToneError} />
+              <ReferenceTones
+                // A new reference pitch starts fresh, so no tone is left at the old one.
+                key={referenceA}
+                tuning={tuning}
+                showTuningNotes={tuningNotes}
+                toneStyle={toneStyle}
+                held={toneLength === 'held'}
+                registerStop={registerStop}
+                onError={setToneError}
+              />
             )}
             <MeanderBorder />
             {error && (
@@ -156,6 +169,8 @@ export default function MainScreen({ onOpenTestTools }: Props) {
               </Text>
             )}
             <CycleControl label="Tone sound" value={toneStyleName(toneStyle)} onStep={stepToneStyle} />
+            <CycleControl label="Tone length" value={TONE_LENGTH_NAMES[toneLength]} onStep={stepToneLength} />
+            {referenceControl}
           </>
         ) : isGuided ? (
           <>
@@ -182,6 +197,7 @@ export default function MainScreen({ onOpenTestTools }: Props) {
             <CycleControl label="Tone sound" value={toneStyleName(toneStyle)} onStep={stepToneStyle} />
             <CycleControl label="Voice" value={VOICE_NAMES[voice]} onStep={stepVoice} />
             <CycleControl label="Speech speed" value={SPEED_NAMES[speed]} onStep={stepSpeed} />
+            {referenceControl}
           </>
         ) : (
           <>
@@ -234,6 +250,7 @@ export default function MainScreen({ onOpenTestTools }: Props) {
         <CycleControl label="Voice" value={VOICE_NAMES[voice]} onStep={stepVoice} />
         <CycleControl label="Speech speed" value={SPEED_NAMES[speed]} onStep={stepSpeed} />
         <CycleControl label="Input" value={activeInput?.name ?? 'Unknown'} onStep={stepInput} />
+        {referenceControl}
 
           </>
         )}

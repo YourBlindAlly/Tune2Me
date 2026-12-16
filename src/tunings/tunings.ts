@@ -37,8 +37,18 @@ export const ANY_PITCH_RANGE: PitchRange = { minHz: 27, maxHz: 1400 };
 // so a badly out-of-tune or freshly fitted string is still heard.
 export const RANGE_MARGIN_SEMITONES = 4;
 
+// The pitch of the A above middle C that everything else is worked out from.
+export const REFERENCE_A_CHOICES = ['440', '442', '432'] as const;
+export type ReferenceA = (typeof REFERENCE_A_CHOICES)[number];
+
+let referenceHz = 440;
+
+export function setReferenceA(choice: ReferenceA): void {
+  referenceHz = Number(choice);
+}
+
 export function midiToHz(note: number): number {
-  return 440 * Math.pow(2, (note - 69) / 12);
+  return referenceHz * Math.pow(2, (note - 69) / 12);
 }
 
 export function detectionRange(tuning: Tuning | null): PitchRange {

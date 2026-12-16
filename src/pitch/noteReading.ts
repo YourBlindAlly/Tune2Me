@@ -41,7 +41,7 @@ export function centsFromString(frequencyHz: number, midi: number): number {
  */
 export function readNote(frequencyHz: number, tuning: Tuning | null): NoteReading | null {
   if (!tuning) {
-    const nearest = Math.round(69 + 12 * Math.log2(frequencyHz / 440));
+    const nearest = Math.round(69 + 12 * Math.log2(frequencyHz / midiToHz(69)));
     return { note: noteName(nearest), cents: Math.round(1200 * Math.log2(frequencyHz / midiToHz(nearest))) };
   }
   let target = tuning.notes[0];

@@ -1,4 +1,4 @@
-import { TUNINGS } from '../tunings/tunings';
+import { TUNINGS, setReferenceA } from '../tunings/tunings';
 import { phrase as say, readNote } from './noteReading';
 
 const byId = (id: string) => TUNINGS.find((tuning) => tuning.id === id)!;
@@ -42,4 +42,11 @@ test('one ukulele choice takes a low or a high G', () => {
 
 test('uses the nearest note of any kind without a tuning', () => {
   expect(phrase(readNote(185, null))).toBe('F sharp, in tune');
+});
+
+test('readings follow the chosen reference A', () => {
+  setReferenceA('442');
+  expect(phrase(readNote(442, null))).toBe('A, in tune');
+  expect(phrase(readNote(108, guitar))).toBe('A, 40 cents flat');
+  setReferenceA('440');
 });

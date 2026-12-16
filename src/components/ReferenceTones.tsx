@@ -1,24 +1,54 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import Tune2MeAudioEngine from '../../modules/tune2me-audio-engine/src/Tune2MeAudioEngineModule';
 import PentagonFrame from './PentagonFrame';
 import { stringName, noteName } from '../pitch/noteReading';
-import { TONE_SECONDS, ToneStyleId } from '../tones/toneStyles';
+import { HELD_SECONDS, TONE_SECONDS, ToneStyleId } from '../tones/toneStyles';
+import { TUNING_NOTES } from '../tones/tuningNotes';
 import { MAX_FONT_SCALE, colors, fonts } from '../theme/theme';
 import { Tuning, midiToHz } from '../tunings/tunings';
 
 type Props = {
   tuning: Tuning;
+  /** Show the tuning notes groups use instead of the instrument's strings. */
+  showTuningNotes: boolean;
   toneStyle: ToneStyleId;
+  /** Play until stopped, instead of for a few seconds. */
+  held: boolean;
   /** Lets the screen stop the sound from outside (the two-finger double tap). */
   registerStop: (stop: () => void) => void;
   onError: (message: string | null) => void;
 };
 
-const HIT_SLOP = { top: 10, bottom: 10, left: 14, right: 14 };
+type ToneButton = { midi: number; title: string; small: string; spoken: string; detail: string; players: string };
 
-// One button per string. Tap to hear it; tap it again, or another string, to change.
-export default function ReferenceTones({ tuning, toneStyle, registerStop, onError }: Props) {
+const HIT_SLOP = { top: 10, bottom: 10, left: 14, right: 14 };
+const octaveOf = (midi: number) => Math.floor(midi / 12) - 1;
+
+function buttons(tuning: Tuning, showTuningNotes: boolean): ToneButton[] {
+  if (showTuningNotes) {
+    return TUNING_NOTES.map(({ midi, name, players }) => ({
+      midi,
+      title: name,
+      small: '',
+      spoken: name,
+      detail: `${midiToHz(midi).toFixed(1)} Hz`,
+      players,
+    }));
+  }
+  return tuning.notes.map((midi) => ({
+    midi,
+    title: stringName(midi, tuning.notes),
+    small: ` ${octaveOf(midi)}`,
+    spoken: `${stringName(midi, tuning.notes)} ${octaveOf(midi)}`,
+    detail: `${noteName(midi)} · ${midiToHz(midi).toFixed(1)} Hz`,
+    players: '',
+  }));
+}
+
+// One button per note. Tap to hear it; tap it again, or another one, to change.
+export default function ReferenceTones({ tuning, showTuningNotes, toneStyle, held, registerStop, onError }: Props) {
   const [playing, setPlaying] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -34,8 +64,17 @@ export default function ReferenceTones({ tuning, toneStyle, registerStop, onErro
     return stop;
   }, [registerStop, stop]);
 
-  // A different instrument or sound means the old tone no longer fits.
-  useEffect(() => stop, [tuning, toneStyle, stop]);
+  // A different instrument, sound or length means the old tone no longer fits.
+  useEffect(() => stop, [tuning, showTuningNotes, toneStyle, held, stop]);
+
+  // A held tone would be cut off by the phone locking.
+  useEffect(() => {
+    if (playing === null) return;
+    activateKeepAwakeAsync('tone').catch(() => {});
+    return () => {
+      deactivateKeepAwake('tone').catch(() => {});
+    };
+  }, [playing]);
 
   const toggle = async (midi: number) => {
     if (playing === midi) {
@@ -43,14 +82,18 @@ export default function ReferenceTones({ tuning, toneStyle, registerStop, onErro
       return;
     }
     if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    const seconds = held ? HELD_SECONDS : TONE_SECONDS;
+    // A plucked sound dies away, so a held one uses the steady sound.
+    const style = held && toneStyle === 'plucked' ? 'warm' : toneStyle;
     try {
-      await Tune2MeAudioEngine.playTone(midiToHz(midi), TONE_SECONDS, toneStyle);
+      await Tune2MeAudioEngine.playTone(midiToHz(midi), seconds, style);
       onError(null);
       setPlaying(midi);
       timer.current = setTimeout(() => {
         timer.current = null;
         setPlaying(null);
-      }, TONE_SECONDS * 1000);
+      }, seconds * 1000);
     } catch (error) {
       onError(error instanceof Error ? error.message : String(error));
     }
@@ -58,27 +101,27 @@ export default function ReferenceTones({ tuning, toneStyle, registerStop, onErro
 
   return (
     <View style={styles.list}>
-      {tuning.notes.map((midi, index) => {
+      {buttons(tuning, showTuningNotes).map(({ midi, title, small, spoken, detail, players }, index) => {
         const isPlaying = playing === midi;
-        const octave = Math.floor(midi / 12) - 1;
+        const action = isPlaying ? 'Double tap to stop' : 'Double tap to hear it';
         return (
           <Pressable
             key={`${midi}-${index}`}
             onPress={() => toggle(midi)}
             accessibilityRole="button"
-            accessibilityLabel={`${stringName(midi, tuning.notes)} ${octave}`}
+            accessibilityLabel={spoken}
             accessibilityValue={isPlaying ? { text: 'Playing' } : undefined}
-            accessibilityHint={isPlaying ? 'Double tap to stop' : 'Double tap to hear it'}
+            accessibilityHint={players ? `${players} ${action}` : action}
             accessibilityState={{ selected: isPlaying }}
             hitSlop={HIT_SLOP}
           >
             <PentagonFrame fill={isPlaying ? colors.burntOrange : colors.teal} stroke={colors.cream} style={styles.frame}>
-              <Text style={styles.name} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                {stringName(midi, tuning.notes)}
-                <Text style={styles.octave}> {octave}</Text>
+              <Text style={styles.name} adjustsFontSizeToFit numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                {title}
+                <Text style={styles.octave}>{small}</Text>
               </Text>
               <Text style={styles.hint} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                {isPlaying ? 'Playing. Tap to stop' : `${noteName(midi)} · ${midiToHz(midi).toFixed(1)} Hz`}
+                {isPlaying ? 'Playing. Tap to stop' : detail}
               </Text>
             </PentagonFrame>
           </Pressable>

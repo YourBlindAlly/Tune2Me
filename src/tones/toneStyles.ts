@@ -14,3 +14,9 @@ export function toneStyleName(id: ToneStyleId): string {
 
 /** How long a tapped string sounds before it stops by itself. */
 export const TONE_SECONDS = 8;
+/** "Until stopped": long enough that it is always stopped by hand first. */
+export const HELD_SECONDS = 3600;
+
+export const TONE_LENGTHS = ['timed', 'held'] as const;
+export type ToneLength = (typeof TONE_LENGTHS)[number];
+export const TONE_LENGTH_NAMES: Record<ToneLength, string> = { timed: '8 seconds', held: 'Until stopped' };

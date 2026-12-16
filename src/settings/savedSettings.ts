@@ -1,8 +1,9 @@
 // What the main screen remembers between launches.
 import { useCallback, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { TUNINGS, Tuning } from '../tunings/tunings';
-import { TONE_STYLE_IDS, ToneStyleId } from '../tones/toneStyles';
+import { REFERENCE_A_CHOICES, ReferenceA, TUNINGS, Tuning } from '../tunings/tunings';
+import { TONE_LENGTHS, TONE_STYLE_IDS, ToneLength, ToneStyleId } from '../tones/toneStyles';
+import { stepToneSet } from '../tones/tuningNotes';
 import { nextChoice, validChoice } from './choices';
 import { SPEEDS, SpeedChoice, VOICES, VoiceChoice } from '../speech/speechSettings';
 
@@ -15,6 +16,9 @@ const MODE_KEY = 'tune2me.mode';
 const TONE_STYLE_KEY = 'tune2me.toneStyle';
 const VOICE_KEY = 'tune2me.voice';
 const SPEED_KEY = 'tune2me.speechSpeed';
+const TUNING_NOTES_KEY = 'tune2me.tuningNotes';
+const LENGTH_KEY = 'tune2me.toneLength';
+const REFERENCE_KEY = 'tune2me.referenceA';
 const CHROMATIC_ID = 'chromatic';
 
 export const MODES = ['listen', 'tones', 'guided'] as const;
@@ -33,6 +37,9 @@ export function tuningIndexFor(id: string | null): number {
 export function useSavedSettings() {
   const [loaded, setLoaded] = useState(false);
   const [tuningIndex, setTuningIndex] = useState(0);
+  const [tuningNotes, setTuningNotes] = useState(false);
+  const [toneLength, setToneLength] = useState<ToneLength>('timed');
+  const [referenceA, setReference] = useState<ReferenceA>('440');
   const [speakReadings, setSpeakReadings] = useState(true);
   const [mode, setMode] = useState<Mode>('listen');
   const [toneStyle, setToneStyle] = useState<ToneStyleId>('warm');
@@ -47,8 +54,14 @@ export function useSavedSettings() {
       AsyncStorage.getItem(TONE_STYLE_KEY),
       AsyncStorage.getItem(VOICE_KEY),
       AsyncStorage.getItem(SPEED_KEY),
+      AsyncStorage.getItem(TUNING_NOTES_KEY),
+      AsyncStorage.getItem(LENGTH_KEY),
+      AsyncStorage.getItem(REFERENCE_KEY),
     ])
-      .then(([tuningId, speak, savedMode, savedToneStyle, savedVoice, savedSpeed]) => {
+      .then(([tuningId, speak, savedMode, savedToneStyle, savedVoice, savedSpeed, savedNotes, savedLength, savedReference]) => {
+        setTuningNotes(savedNotes === 'on');
+        setToneLength(validChoice(TONE_LENGTHS, savedLength));
+        setReference(validChoice(REFERENCE_A_CHOICES, savedReference));
         setTuningIndex(tuningIndexFor(tuningId));
         setSpeakReadings(speak !== 'off');
         setMode(validChoice(MODES, savedMode));
@@ -69,6 +82,34 @@ export function useSavedSettings() {
         next = (next + step + TUNING_CHOICES.length) % TUNING_CHOICES.length;
       }
       AsyncStorage.setItem(TUNING_KEY, tuningIdAt(next)).catch(() => {});
+      return next;
+    });
+  }, []);
+
+  // In Reference tones the Instrument control also offers "Tuning notes".
+  const stepToneInstrument = useCallback(
+    (step: number) => {
+      const next = stepToneSet({ index: tuningIndex, notes: tuningNotes }, step);
+      setTuningIndex(next.index);
+      setTuningNotes(next.notes);
+      AsyncStorage.setItem(TUNING_KEY, tuningIdAt(next.index)).catch(() => {});
+      AsyncStorage.setItem(TUNING_NOTES_KEY, next.notes ? 'on' : 'off').catch(() => {});
+    },
+    [tuningIndex, tuningNotes],
+  );
+
+  const stepToneLength = useCallback((step: number) => {
+    setToneLength((current) => {
+      const next = nextChoice(TONE_LENGTHS, current, step);
+      AsyncStorage.setItem(LENGTH_KEY, next).catch(() => {});
+      return next;
+    });
+  }, []);
+
+  const stepReferenceA = useCallback((step: number) => {
+    setReference((current) => {
+      const next = nextChoice(REFERENCE_A_CHOICES, current, step);
+      AsyncStorage.setItem(REFERENCE_KEY, next).catch(() => {});
       return next;
     });
   }, []);
@@ -116,6 +157,12 @@ export function useSavedSettings() {
     loaded,
     tuning: TUNING_CHOICES[tuningIndex],
     stepTuning,
+    tuningNotes,
+    stepToneInstrument,
+    toneLength,
+    stepToneLength,
+    referenceA,
+    stepReferenceA,
     speakReadings,
     toggleSpeakReadings,
     mode,
