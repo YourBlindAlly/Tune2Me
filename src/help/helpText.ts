@@ -16,7 +16,7 @@ export const HELP_SECTIONS: HelpSection[] = [
   {
     heading: 'Tune by listening',
     paragraphs: [
-      'Start listening, then play one string at a time. The app says which string it hears and how many cents flat or sharp it is. Double tap the large shape to hear the reading again.',
+      'Start listening, then play one string at a time. The app says which string it hears and how many cents flat or sharp it is. If you turn Speak readings off in Settings, double tap the large shape to hear the reading.',
       'The screen turns green when you are in tune and maroon when you are not.',
       'A note that is far from every string gets no reading. If a string is badly out, for example a new one you are winding up, set Instrument to Chromatic and the app will name whatever note it hears.',
     ],

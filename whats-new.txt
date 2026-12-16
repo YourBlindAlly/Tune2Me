@@ -1,1 +1,1 @@
-Vihuela added to the instrument list.
+Vihuela added to the instrument list. While Speak readings is on, VoiceOver now skips the large reading shape; turn it off and you can double tap the shape to hear the note.

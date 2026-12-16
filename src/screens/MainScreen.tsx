@@ -257,6 +257,9 @@ export default function MainScreen({ onOpenTestTools, onOpenHelp }: Props) {
         {/* The label stays fixed so VoiceOver doesn't re-read every change. */}
         <Pressable
           onPress={speakReading}
+          // While readings are spoken anyway, VoiceOver skips this; it stays on screen.
+          accessible={!speakReadings}
+          accessibilityElementsHidden={speakReadings}
           accessibilityRole="button"
           accessibilityLabel="Speak reading"
         >
