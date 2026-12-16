@@ -6,6 +6,7 @@ import PentagonFrame from './PentagonFrame';
 import { stringName, noteName } from '../pitch/noteReading';
 import { HELD_SECONDS, TONE_SECONDS, ToneStyleId } from '../tones/toneStyles';
 import { TUNING_NOTES } from '../tones/tuningNotes';
+import { useStopOnBackground } from '../settings/useStopOnBackground';
 import { MAX_FONT_SCALE, colors, fonts } from '../theme/theme';
 import { Tuning, midiToHz } from '../tunings/tunings';
 
@@ -16,6 +17,7 @@ type Props = {
   toneStyle: ToneStyleId;
   /** Play until stopped, instead of for a few seconds. */
   held: boolean;
+  keepInBackground: boolean;
   /** Lets the screen stop the sound from outside (the two-finger double tap). */
   registerStop: (stop: () => void) => void;
   onError: (message: string | null) => void;
@@ -48,7 +50,7 @@ function buttons(tuning: Tuning, showTuningNotes: boolean): ToneButton[] {
 }
 
 // One button per note. Tap to hear it; tap it again, or another one, to change.
-export default function ReferenceTones({ tuning, showTuningNotes, toneStyle, held, registerStop, onError }: Props) {
+export default function ReferenceTones({ tuning, showTuningNotes, toneStyle, held, keepInBackground, registerStop, onError }: Props) {
   const [playing, setPlaying] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -58,6 +60,8 @@ export default function ReferenceTones({ tuning, showTuningNotes, toneStyle, hel
     Tune2MeAudioEngine.stopTone();
     setPlaying(null);
   }, []);
+
+  useStopOnBackground(keepInBackground, stop);
 
   useEffect(() => {
     registerStop(stop);

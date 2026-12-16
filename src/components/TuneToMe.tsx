@@ -9,6 +9,7 @@ import { IN_TUNE_CENTS } from '../pitch/noteReading';
 import { GuideStep, cents, createHoldDetector, guideSteps } from '../guided/guidedSteps';
 import { TONE_SECONDS, ToneStyleId } from '../tones/toneStyles';
 import { MAX_FONT_SCALE, colors, fonts } from '../theme/theme';
+import { useStopOnBackground } from '../settings/useStopOnBackground';
 import { Tuning, midiToHz } from '../tunings/tunings';
 
 // Tune to Me: plays a string's note, listens for the string to match it, plays
@@ -39,6 +40,7 @@ const STATUS: Record<Phase, string> = {
 type Props = {
   tuning: Tuning;
   toneStyle: ToneStyleId;
+  keepInBackground: boolean;
   latestPitch: PitchDetectedEvent | null;
   isListening: boolean;
   startListening: () => Promise<void>;
@@ -159,6 +161,10 @@ export default function TuneToMe(props: Props) {
     setOffBy(null);
     await stopListening();
   }, [stopListening]);
+
+  useStopOnBackground(props.keepInBackground, () => {
+    if (running) halt();
+  });
 
   const toggle = () => {
     if (running) halt();

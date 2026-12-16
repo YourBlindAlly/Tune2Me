@@ -19,7 +19,7 @@ type Props = {
 // Things set once and left alone.
 export default function SettingsScreen({ settings, inputName, onStepInput, onClose }: Props) {
   const { speakReadings, setSpeaking, voice, stepVoice, speed, stepSpeed, toneStyle, stepToneStyle } = settings;
-  const { toneLength, setLength, referenceA, stepReferenceA } = settings;
+  const { toneLength, setLength, referenceA, stepReferenceA, keepInBackground, setKeepInBackground } = settings;
   return (
     // VoiceOver's two-finger scrub goes back.
     <View style={styles.screen} onAccessibilityEscape={onClose}>
@@ -64,6 +64,13 @@ export default function SettingsScreen({ settings, inputName, onStepInput, onClo
             hint="Swipe up for higher, down for lower"
             onStep={stepReferenceA}
             onTap={() => stepReferenceA(1, true)}
+          />
+          <CycleControl
+            label="Keep going in background"
+            value={keepInBackground ? 'On' : 'Off'}
+            hint="Swipe up for on, down for off"
+            onStep={(step) => setKeepInBackground(step > 0)}
+            onTap={() => setKeepInBackground(!keepInBackground)}
           />
         </ScrollView>
       </SafeAreaView>

@@ -1,1 +1,1 @@
-Vihuela added to the instrument list. While Speak readings is on, VoiceOver now skips the large reading shape; turn it off and you can double tap the shape to hear the note.
+Leaving the app or locking the screen now stops listening and tones, unless you turn on Keep going in background in Settings. Also: the vihuela, and VoiceOver skips the reading shape while Speak readings is on.

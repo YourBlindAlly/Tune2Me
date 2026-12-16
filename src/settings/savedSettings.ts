@@ -19,6 +19,7 @@ const SPEED_KEY = 'tune2me.speechSpeed';
 const TUNING_NOTES_KEY = 'tune2me.tuningNotes';
 const LENGTH_KEY = 'tune2me.toneLength';
 const REFERENCE_KEY = 'tune2me.referenceA';
+const BACKGROUND_KEY = 'tune2me.keepInBackground';
 const CHROMATIC_ID = 'chromatic';
 
 export const MODES = ['listen', 'tones', 'guided'] as const;
@@ -42,6 +43,7 @@ export function useSavedSettings() {
   const [referenceA, setReference] = useState<ReferenceA>('440');
   const [speakReadings, setSpeakReadings] = useState(true);
   const [mode, setMode] = useState<Mode>('listen');
+  const [keepInBackground, setKeep] = useState(false);
   const [toneStyle, setToneStyle] = useState<ToneStyleId>('warm');
   const [voice, setVoice] = useState<VoiceChoice>('app');
   const [speed, setSpeed] = useState<SpeedChoice>('normal');
@@ -57,8 +59,10 @@ export function useSavedSettings() {
       AsyncStorage.getItem(TUNING_NOTES_KEY),
       AsyncStorage.getItem(LENGTH_KEY),
       AsyncStorage.getItem(REFERENCE_KEY),
+      AsyncStorage.getItem(BACKGROUND_KEY),
     ])
-      .then(([tuningId, speak, savedMode, savedToneStyle, savedVoice, savedSpeed, savedNotes, savedLength, savedReference]) => {
+      .then(([tuningId, speak, savedMode, savedToneStyle, savedVoice, savedSpeed, savedNotes, savedLength, savedReference, savedKeep]) => {
+        setKeep(savedKeep === 'on');
         setTuningNotes(savedNotes === 'on');
         setToneLength(validChoice(TONE_LENGTHS, savedLength));
         setReference(validChoice(REFERENCE_A_CHOICES, savedReference));
@@ -118,6 +122,11 @@ export function useSavedSettings() {
     AsyncStorage.setItem(SPEAK_KEY, on ? 'on' : 'off').catch(() => {});
   }, []);
 
+  const setKeepInBackground = useCallback((on: boolean) => {
+    setKeep(on);
+    AsyncStorage.setItem(BACKGROUND_KEY, on ? 'on' : 'off').catch(() => {});
+  }, []);
+
   const stepMode = useCallback((step: number) => {
     setMode((current) => {
       const next = nextChoice(MODES, current, step);
@@ -162,6 +171,8 @@ export function useSavedSettings() {
     stepReferenceA,
     speakReadings,
     setSpeaking,
+    keepInBackground,
+    setKeepInBackground,
     mode,
     stepMode,
     toneStyle,

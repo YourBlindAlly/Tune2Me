@@ -20,6 +20,7 @@ import RegularPentagon from '../components/RegularPentagon';
 import SettingsScreen from './SettingsScreen';
 import { MAX_FONT_SCALE, colors, fonts } from '../theme/theme';
 import { useSavedSettings } from '../settings/savedSettings';
+import { useStopOnBackground } from '../settings/useStopOnBackground';
 import { detectionRange, midiToHz, setReferenceA } from '../tunings/tunings';
 
 // How long the green or red screen stays after the last note was heard.
@@ -33,7 +34,7 @@ type Props = { onOpenTestTools: () => void; onOpenHelp: () => void };
 
 export default function MainScreen({ onOpenTestTools, onOpenHelp }: Props) {
   const settings = useSavedSettings();
-  const { loaded, tuning, stepTuning, speakReadings, mode, stepMode, toneStyle, voice, speed, tuningNotes, stepToneInstrument, toneLength, referenceA } =
+  const { loaded, tuning, stepTuning, speakReadings, mode, stepMode, toneStyle, voice, speed, tuningNotes, stepToneInstrument, toneLength, referenceA, keepInBackground } =
     settings;
   const [showSettings, setShowSettings] = useState(false);
   // Set while rendering, so every frequency worked out below already uses it.
@@ -83,6 +84,11 @@ export default function MainScreen({ onOpenTestTools, onOpenHelp }: Props) {
       deactivateKeepAwake('listening').catch(() => {});
     };
   }, [isListening]);
+
+  // Tune to me and reference tones stop themselves; this covers plain listening.
+  useStopOnBackground(keepInBackground, () => {
+    if (mode === 'listen' && isListening) stop();
+  });
 
   // Reference tones need an instrument with strings.
   useEffect(() => {
@@ -197,6 +203,7 @@ export default function MainScreen({ onOpenTestTools, onOpenHelp }: Props) {
                 showTuningNotes={tuningNotes}
                 toneStyle={toneStyle}
                 held={toneLength === 'held'}
+                keepInBackground={keepInBackground}
                 registerStop={registerStop}
                 onError={setToneError}
               />
@@ -215,6 +222,7 @@ export default function MainScreen({ onOpenTestTools, onOpenHelp }: Props) {
               <TuneToMe
                 tuning={tuning}
                 toneStyle={toneStyle}
+                keepInBackground={keepInBackground}
                 latestPitch={latestPitch}
                 isListening={isListening}
                 startListening={start}

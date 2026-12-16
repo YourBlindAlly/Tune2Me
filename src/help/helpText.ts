@@ -11,6 +11,7 @@ export const HELP_SECTIONS: HelpSection[] = [
       'Things you set once, such as the voice, input and Reference A, are in Settings near the bottom of the main screen.',
       'A two finger double tap starts or stops whatever the current mode does: listening, a reference tone, or Tune to me.',
       'The app remembers your instrument, mode and settings.',
+      'Leaving the app or locking the screen stops listening and tones. To have them carry on, turn on Keep going in background in Settings.',
     ],
   },
   {
