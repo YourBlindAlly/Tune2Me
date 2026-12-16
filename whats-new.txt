@@ -1,1 +1,1 @@
-New in Reference tones: Tuning notes (Concert A, B flat, F and C) on the Instrument control, and a Tone length control to hold a tone until you stop it. New Reference A control: 440, 442 or 432 Hz. Also: no more semitone readings, low strings heard an octave up are recognised, and low reference tones are easier to hear.
+New app icon: a tuning fork with a note head in a teal pentagon. New Help and privacy link near the bottom of the main screen. Also includes the tuning notes, held tones and Reference A from the last build.
