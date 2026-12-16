@@ -6,20 +6,31 @@ import { HELP_SECTIONS } from '../help/helpText';
 import { colors, fonts } from '../theme/theme';
 
 // Headings let VoiceOver's rotor jump between sections.
-export default function HelpScreen({ onClose }: { onClose: () => void }) {
+type Props = {
+  /** The very first time the app is opened. */
+  welcome?: boolean;
+  onClose: () => void;
+};
+
+export default function HelpScreen({ welcome = false, onClose }: Props) {
+  const title = (
+    <Text style={styles.title} accessibilityRole="header">
+      {welcome ? 'Welcome to Tune2Me' : 'Help and privacy'}
+    </Text>
+  );
   return (
     // VoiceOver's two-finger scrub goes back.
     <View style={styles.screen} onAccessibilityEscape={onClose} collapsable={false}>
       <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
         <ScrollView contentContainerStyle={styles.container}>
+          {/* The greeting comes first; otherwise the way back does. */}
+          {welcome && title}
           <Pressable onPress={onClose} accessibilityRole="button">
             <PentagonFrame fill={colors.teal} stroke={colors.cream} style={styles.back}>
-              <Text style={styles.backText}>Back</Text>
+              <Text style={styles.backText}>{welcome ? 'Start tuning' : 'Back'}</Text>
             </PentagonFrame>
           </Pressable>
-          <Text style={styles.title} accessibilityRole="header">
-            Help and privacy
-          </Text>
+          {!welcome && title}
           {HELP_SECTIONS.map(({ heading, paragraphs }) => (
             <View key={heading} style={styles.section}>
               <MeanderBorder />

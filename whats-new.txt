@@ -1,1 +1,1 @@
-Help is reorganized: getting started first, then the modes, getting around, settings and privacy. Also: the two-finger double tap and scrub are fixed, listening stops when you leave the app, and the vihuela was added.
+The first time you open the app it now shows a Welcome to Tune2Me page with the help, and a Start tuning button. Also: reorganized help, fixed two-finger gestures, listening stops when you leave the app, and the vihuela.

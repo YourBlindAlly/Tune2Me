@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import HelpScreen from './src/screens/HelpScreen';
 import MainScreen from './src/screens/MainScreen';
@@ -7,14 +8,30 @@ import AudioEngineDebugScreen from './src/screens/AudioEngineDebugScreen';
 import { colors } from './src/theme/theme';
 import { useAppFonts } from './src/theme/useAppFonts';
 
+const WELCOMED_KEY = 'tune2me.welcomed';
+
+type Screen = 'main' | 'welcome' | 'help' | 'testTools';
+
 export default function App() {
-  const [screen, setScreen] = useState<'main' | 'help' | 'testTools'>('main');
+  // Null until it is known whether this is the first time.
+  const [screen, setScreen] = useState<Screen | null>(null);
+  useEffect(() => {
+    AsyncStorage.getItem(WELCOMED_KEY)
+      .then((welcomed) => setScreen(welcomed ? 'main' : 'welcome'))
+      .catch(() => setScreen('main'));
+  }, []);
+  const finishWelcome = () => {
+    AsyncStorage.setItem(WELCOMED_KEY, 'yes').catch(() => {});
+    setScreen('main');
+  };
   const fontsReady = useAppFonts();
-  if (!fontsReady) return <View style={{ flex: 1, backgroundColor: colors.walnut }} />;
+  if (!fontsReady || screen === null) return <View style={{ flex: 1, backgroundColor: colors.walnut }} />;
   return (
     <SafeAreaProvider>
       {screen === 'testTools' ? (
         <AudioEngineDebugScreen onClose={() => setScreen('main')} />
+      ) : screen === 'welcome' ? (
+        <HelpScreen welcome onClose={finishWelcome} />
       ) : screen === 'help' ? (
         <HelpScreen onClose={() => setScreen('main')} />
       ) : (
