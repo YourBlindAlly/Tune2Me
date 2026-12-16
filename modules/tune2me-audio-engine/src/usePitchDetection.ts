@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import Tune2MeAudioEngine, { PitchDetectedEvent } from './Tune2MeAudioEngineModule';
-import { subscribeToListeningFailure, subscribeToPitch, subscribeToRouteChange } from './pitchEventBus';
+import { subscribeToListeningFailure, subscribeToPitch } from './pitchEventBus';
 import { createPitchStabilizer } from './pitchStabilizer';
 import { correctOctaveDrop } from './octaveGuard';
 import { requireMicrophonePermission } from './microphonePermission';
@@ -16,7 +16,6 @@ export function usePitchDetection(stringFrequencies: number[] = []) {
   strings.current = stringFrequencies;
   const lastStable = useRef<PitchDetectedEvent | null>(null);
   const [latestPitch, setLatestPitch] = useState<PitchDetectedEvent | null>(null);
-  const [inputPortName, setInputPortName] = useState<string | null>(null);
   const [isListening, setIsListening] = useState(false);
   const [lastError, setLastError] = useState<string | null>(null);
   const stabilizer = useRef(createPitchStabilizer<PitchDetectedEvent>()).current;
@@ -45,10 +44,8 @@ export function usePitchDetection(stringFrequencies: number[] = []) {
       setIsListening(false);
       setLastError(event.message);
     });
-    const unsubscribeRoute = subscribeToRouteChange((event) => setInputPortName(event.portName));
     return () => {
       unsubscribePitch();
-      unsubscribeRoute();
       unsubscribeFailure();
     };
   }, [stabilizer]);
@@ -78,7 +75,6 @@ export function usePitchDetection(stringFrequencies: number[] = []) {
         await Tune2MeAudioEngine.stopListening();
         return;
       }
-      setInputPortName(Tune2MeAudioEngine.getCurrentInputPortName());
     } catch (error) {
       if (token !== startToken.current) return;
       setIsListening(false);
@@ -86,8 +82,8 @@ export function usePitchDetection(stringFrequencies: number[] = []) {
     }
   }, []);
 
-  // Clearing inputPortName/latestPitch here matters — without it, the
-  // debug screen kept showing the last-known mic name and pitch reading
+  // Clearing latestPitch here matters — without it, the
+  // screen kept showing the last pitch reading
   // after stopping, which read as "the app still thinks it's listening"
   // (a real report from on-device testing 2026-09-14) even though it had
   // actually stopped — this was a stale-UI bug, not an engine bug.
@@ -99,9 +95,8 @@ export function usePitchDetection(stringFrequencies: number[] = []) {
       setLastError(error instanceof Error ? error.message : String(error));
     }
     setIsListening(false);
-    setInputPortName(null);
     clearReading();
   }, [clearReading]);
 
-  return { latestPitch, inputPortName, isListening, lastError, start, stop, clearReading };
+  return { latestPitch, isListening, lastError, start, stop, clearReading };
 }

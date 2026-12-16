@@ -30,9 +30,9 @@ const SPEAK_DELAY_MS = 600;
 const MODE_NAMES = { listen: 'Tune by listening', tones: 'Reference tones', guided: 'Tune to me' } as const;
 const HIT_SLOP = { top: 14, bottom: 14, left: 14, right: 14 };
 
-type Props = { onOpenTestTools: () => void; onOpenHelp: () => void };
+type Props = { onOpenHelp: () => void };
 
-export default function MainScreen({ onOpenTestTools, onOpenHelp }: Props) {
+export default function MainScreen({ onOpenHelp }: Props) {
   const settings = useSavedSettings();
   const { loaded, tuning, stepTuning, speakReadings, mode, stepMode, toneStyle, voice, speed, tuningNotes, stepToneInstrument, toneLength, referenceA, keepInBackground } =
     settings;
@@ -125,11 +125,6 @@ export default function MainScreen({ onOpenTestTools, onOpenHelp }: Props) {
     } else {
       Speech.speak(message, { useApplicationAudioSession: false });
     }
-  };
-
-  const openTestTools = async () => {
-    await stop();
-    onOpenTestTools();
   };
 
   const openHelp = async () => {
@@ -301,9 +296,6 @@ export default function MainScreen({ onOpenTestTools, onOpenHelp }: Props) {
         </Pressable>
         <Pressable onPress={openHelp} style={styles.plainButton} accessibilityRole="button" hitSlop={HIT_SLOP}>
           <Text style={styles.plainText} maxFontSizeMultiplier={MAX_FONT_SCALE}>Help and privacy</Text>
-        </Pressable>
-        <Pressable onPress={openTestTools} style={styles.plainButton} accessibilityRole="button" hitSlop={HIT_SLOP}>
-          <Text style={styles.plainText} maxFontSizeMultiplier={MAX_FONT_SCALE}>Test tools</Text>
         </Pressable>
         <Text style={styles.version} maxFontSizeMultiplier={MAX_FONT_SCALE}>
           Version {Application.nativeApplicationVersion}, build {Application.nativeBuildVersion}

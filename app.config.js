@@ -1,8 +1,6 @@
-const isPreview = process.env.APP_VARIANT === 'preview';
-
 module.exports = {
   expo: {
-    name: isPreview ? 'Tune2Me (Preview)' : 'Tune2Me',
+    name: 'Tune2Me',
     slug: 'tune2me-app',
     version: '1.0.0',
     orientation: 'portrait',
@@ -11,7 +9,7 @@ module.exports = {
     plugins: ['expo-font'],
     ios: {
       supportsTablet: true,
-      bundleIdentifier: isPreview ? 'com.rustyperez.tune2me.preview' : 'com.rustyperez.tune2me',
+      bundleIdentifier: 'com.rustyperez.tune2me',
       buildNumber: process.env.BUILD_NUMBER || '1',
       infoPlist: {
         NSMicrophoneUsageDescription:

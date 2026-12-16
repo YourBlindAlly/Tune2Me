@@ -1,44 +1,14 @@
 import ExpoModulesCore
 import AVFoundation
 
-// Owns the whole AVAudioEngine graph — both the input tap (pitch detection)
-// and output synthesis (reference tone / confirmation pluck) — rather than
-// two separate engines/sessions. This matters most for Mode 3 ("Tune to
-// Me"), which plays and listens at the same time; two independent engines
-// fighting over one AVAudioSession is a real source of bugs.
+// Owns the whole AVAudioEngine graph, both the input tap (pitch detection) and
+// the tone synthesis, rather than two engines sharing one AVAudioSession.
 //
-// PHASE 1 PROTOTYPE — see AGENTS.md and the build plan. This is the single
-// technical risk in the app and needs validation against real hardware
-// before any UI is built on top of it:
-//   1. Built-in mic override survives a Bluetooth/wired headphone connect.
-//      CONFIRMED WORKING on-device 2026-09-14 (survived a wired headphone
-//      connect without falling back to the headphone mic). The input has
-//      since become user-selectable, with the built-in mic as the default.
-//      Switching inputs, and the range filtering, are NOT yet tried on a
-//      device.
-//   2. No VoiceOver volume ducking while listening. CONFIRMED WORKING for
-//      plain listening (Mode 2) on-device 2026-09-14: switching from
-//      .measurement to .default mode fixed it, volume stayed normal with
-//      listening on. (Backstory: this was NOT ordinary ducking, it was a
-//      uniform drop in ALL output including our own tone, happened on
-//      Start Listening alone with no tone needed, and real phone calls
-//      stay loud on speakerphone — Rusty's own catch — which is what
-//      pointed at .measurement mode's deliberate quiet-output design as
-//      the real culprit, not .playAndRecord itself.) STILL UNPROVEN for
-//      Mode 3's drone mode (.voiceChat + Voice Processing I/O) — not yet
-//      tested.
-//   3. Pitch accuracy against a known-good reference. Still not reached —
-//      blocked on repeated crashes on a second Start Listening. Two
-//      causes fixed so far (a stale-format crash in installTap, then a
-//      stale-format crash in the output node's connection after a
-//      stop/restart), but crashed AGAIN after those fixes specifically
-//      because the toggle was still fully stopping/reconfiguring/
-//      restarting the whole engine on every use. Fixed 2026-09-14 by not
-//      doing that anymore — see startListening()'s comment. Needs
-//      re-testing.
-//   4. Tone character + exact target frequency, by ear. CONFIRMED WORKING
-//      on-device 2026-09-14 (a tone played, audibly at the right pitch).
-// None of these are verifiable from CI — CI can only prove this compiles.
+// The audio setup was worked out on real phones: .default mode (.measurement
+// lowers the volume of everything, VoiceOver included), one session category
+// set once (changing it clips whatever VoiceOver is saying), and listening
+// toggled by adding and removing the tap on a running engine (rebuilding the
+// engine every time crashed).
 public class Tune2MeAudioEngineModule: Module {
     // Replaced, not reconfigured, when the input changes - see rebuildEngine().
     private var engine = AVAudioEngine()
@@ -50,10 +20,6 @@ public class Tune2MeAudioEngineModule: Module {
     private let minEmitInterval: TimeInterval = 1.0 / 15.0
     private var routeObserver: NSObjectProtocol?
     private var configChangeObserver: NSObjectProtocol?
-    private var isDroneModeActive = false
-    // nil leaves the system's own choice alone.
-    private var preferredIOBufferSeconds: Double?
-
     // nil means the built-in mic.
     private var selectedInputUID: String?
     // The input the current tap was installed on.
@@ -85,11 +51,7 @@ public class Tune2MeAudioEngineModule: Module {
                 self?.handleRouteChange(reason: rawReason.flatMap { AVAudioSession.RouteChangeReason(rawValue: $0) })
             }
 
-            // Enabling voice processing (drone mode) can make AVAudioEngine
-            // stop itself as a side effect of the internal graph changing —
-            // confirmed via research, not something preventable, only
-            // reactable-to. Without this observer, drone mode would go
-            // silent immediately after starting.
+            // iOS can stop the engine when the audio setup changes under it.
             self.configChangeObserver = NotificationCenter.default.addObserver(
                 forName: .AVAudioEngineConfigurationChange,
                 // Any engine, not one instance: rebuildEngine() replaces it.
@@ -102,19 +64,15 @@ public class Tune2MeAudioEngineModule: Module {
         }
 
         AsyncFunction("startListening") { () throws -> Void in
-            guard !self.isDroneModeActive else { return }
             try self.startListening()
         }.runOnQueue(.main)
 
         AsyncFunction("stopListening") { () -> Void in
-            guard !self.isDroneModeActive else { return }
             self.stopListening()
         }.runOnQueue(.main)
 
         AsyncFunction("playTone") { (frequencyHz: Double, durationSeconds: Double, timbre: String) throws -> Void in
-            guard !self.isDroneModeActive else { return }
-            // The mic is only started if we're already listening (Mode 3's
-            // simultaneous play+listen); a standalone tone never touches it.
+            // The mic is only involved if already listening, as in Tune to Me.
             try self.ensureEngineRunning(needsRecording: self.isListening)
             self.toneGenerator.play(
                 frequencyHz: frequencyHz,
@@ -123,23 +81,8 @@ public class Tune2MeAudioEngineModule: Module {
             )
         }.runOnQueue(.main)
 
-        // Speech-clipping experiments, driven from the Test tools screen.
-        Function("setKeepAwakeNoise") { (enabled: Bool) in
-            self.toneGenerator.keepAwakeEnabled = enabled
-        }
-
-        Function("setIOBufferDuration") { (seconds: Double) in
-            self.preferredIOBufferSeconds = seconds
-            try? AVAudioSession.sharedInstance().setPreferredIOBufferDuration(seconds)
-        }
-
         Function("stopTone") {
-            guard !self.isDroneModeActive else { return }
             self.toneGenerator.fadeOut()
-        }
-
-        Function("getCurrentInputPortName") { () -> String? in
-            AVAudioSession.sharedInstance().currentRoute.inputs.first?.portName
         }
 
         AsyncFunction("listInputs") { () throws -> [[String: Any]] in
@@ -160,25 +103,6 @@ public class Tune2MeAudioEngineModule: Module {
             self.analysisLock.unlock()
         }
 
-        // Mode 3's "drone" experiment: play a reference tone continuously
-        // WHILE listening, rather than play-then-listen sequentially.
-        // Mode 2's plain .default mode (see configureSession) doesn't
-        // force echo cancellation, which is fine when nothing is playing
-        // — but here we DO need to play something loud while listening,
-        // and without echo cancellation that risks feedback between our
-        // own output and the mic. .voiceChat mode + Voice Processing I/O
-        // is the real mechanism a phone call uses to solve exactly that.
-        // Genuinely unproven territory - needs real on-device testing for
-        // both volume AND whether echo cancellation distorts pitch
-        // detection of the user's actual note.
-        AsyncFunction("startDroneListening") { (frequencyHz: Double) throws -> Void in
-            try self.startDroneListening(frequencyHz: frequencyHz)
-        }.runOnQueue(.main)
-
-        AsyncFunction("stopDroneListening") { () -> Void in
-            self.stopDroneListening()
-        }.runOnQueue(.main)
-
         OnDestroy {
             if let observer = self.routeObserver {
                 NotificationCenter.default.removeObserver(observer)
@@ -187,7 +111,6 @@ public class Tune2MeAudioEngineModule: Module {
                 NotificationCenter.default.removeObserver(observer)
             }
             self.stopListening()
-            self.stopDroneListening()
             self.teardownEngineIfIdle()
         }
     }
@@ -210,12 +133,6 @@ public class Tune2MeAudioEngineModule: Module {
             mode: .default,
             options: [.mixWithOthers, .allowBluetoothA2DP, .defaultToSpeaker]
         )
-        // The device's audio runs in steps of this length, shared with
-        // VoiceOver. Short steps leave little time to spare on a busy phone and
-        // are heard as clicks; tuning doesn't need them short.
-        if let seconds = preferredIOBufferSeconds {
-            try? session.setPreferredIOBufferDuration(seconds)
-        }
         try session.setActive(true)
         if needsRecording {
             try applyPreferredInput(session: session)
@@ -287,7 +204,6 @@ public class Tune2MeAudioEngineModule: Module {
 
     private func applyInputChange() {
         pendingInputWork = nil
-        guard !isDroneModeActive else { return }
         let session = AVAudioSession.sharedInstance()
         if isListening {
             guard let target = targetInput(in: session.availableInputs ?? []) else { return }
@@ -409,24 +325,8 @@ public class Tune2MeAudioEngineModule: Module {
         engine.connect(node, to: engine.mainMixerNode, format: format)
     }
 
-    // Toggling listening on/off just installs/removes the tap on an
-    // already-running engine — it deliberately does NOT stop/reconfigure
-    // the engine or session each time. That used to happen on every
-    // toggle (to recover VoiceOver's volume after .measurement mode), but
-    // now that plain listening uses .default mode (no ducking to recover
-    // from, see configureSession()), that stop/reconfigure/restart cycle
-    // was pure unnecessary risk — confirmed on-device 2026-09-14: it
-    // crashed on a second Start Listening even after the earlier format-
-    // staleness fix, and repeatedly tearing down and rebuilding the whole
-    // engine graph is a much riskier operation than just toggling a tap.
-    // The engine stays running (session active) between starts/stops now;
-    // teardownEngineIfIdle() only runs at OnDestroy as final cleanup.
-    // Known follow-up for later polish, not blocking Phase 1 testing: this
-    // means iOS's microphone privacy indicator likely stays lit after
-    // "Stop Listening" too, since the session itself stays active even
-    // with the tap removed — the real app should probably deactivate on
-    // navigating away from a tuning screen (or after a longer idle
-    // period), just not on every single toggle.
+    // Listening on and off only adds and removes the tap on a running engine;
+    // the engine and session are left alone (see the note at the top).
     private func startListening() throws {
         guard !isListening else { return }
         try ensureEngineRunning(needsRecording: true)
@@ -470,82 +370,10 @@ public class Tune2MeAudioEngineModule: Module {
         isListening = false
     }
 
-    // MARK: - Drone mode (Mode 3, simultaneous play + listen)
-
-    private func startDroneListening(frequencyHz: Double) throws {
-        guard !isListening, !isDroneModeActive else { return }
-
-        // .voiceChat (not .measurement) keeps full output volume, matching
-        // how a real phone call stays loud while two-way — see
-        // configureSession()'s comment for why .measurement can't do this.
-        let session = AVAudioSession.sharedInstance()
-        try session.setCategory(
-            .playAndRecord,
-            mode: .voiceChat,
-            options: [.mixWithOthers, .allowBluetoothA2DP, .defaultToSpeaker]
-        )
-        try session.setActive(true)
-        try applyPreferredInput(session: session)
-
-        if engine.isRunning { engine.stop() }
-        recordingCapable = false
-
-        // Order matters here (confirmed via research): the playback graph
-        // must exist BEFORE voice processing is enabled, or its echo
-        // cancellation has no reference for "what the speaker is playing"
-        // and never removes our own tone from the mic signal.
-        attachSourceNodeIfNeeded()
-        try engine.inputNode.setVoiceProcessingEnabled(true)
-        try engine.outputNode.setVoiceProcessingEnabled(true)
-        reconnectSourceNodeToCurrentFormat()
-
-        engine.prepare()
-        try engine.start()
-        recordingCapable = true
-
-        resetAnalysis()
-
-        // format: nil for the same reason as startListening() — see that
-        // function's comment. Voice processing also changes the input
-        // buffer's channel count (reportedly 1 -> 5) - reading channel 0
-        // via floatChannelData[0] (in processInputBuffer) should still be
-        // the processed mono voice signal regardless, but this needs
-        // confirming on-device, not just assumed.
-        engine.inputNode.installTap(onBus: 0, bufferSize: 2048, format: nil) { [weak self] buffer, _ in
-            self?.processInputBuffer(buffer, sampleRate: buffer.format.sampleRate)
-        }
-
-        toneGenerator.playSustained(frequencyHz: frequencyHz)
-        isListening = true
-        isDroneModeActive = true
-    }
-
-    private func stopDroneListening() {
-        guard isDroneModeActive else { return }
-        toneGenerator.stop()
-        if isListening {
-            engine.inputNode.removeTap(onBus: 0)
-            isListening = false
-        }
-        if engine.inputNode.isVoiceProcessingEnabled {
-            try? engine.inputNode.setVoiceProcessingEnabled(false)
-        }
-        if engine.outputNode.isVoiceProcessingEnabled {
-            try? engine.outputNode.setVoiceProcessingEnabled(false)
-        }
-        isDroneModeActive = false
-        engine.stop()
-        recordingCapable = false
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-    }
-
     private func handleEngineConfigurationChange() {
-        // Enabling voice processing (or other engine-graph changes) can
-        // stop the engine out from under us - confirmed via research as a
-        // known AVAudioEngine behavior, not preventable, only reactable
-        // to. Restart it if it's supposed to be running.
+        // Restart the engine if it is supposed to be running.
         guard !engine.isRunning, isListening || toneGenerator.isActive else { return }
-        if isListening && !isDroneModeActive {
+        if isListening {
             rebuildEngineReportingErrors()
             return
         }
@@ -553,8 +381,7 @@ public class Tune2MeAudioEngineModule: Module {
         try? engine.start()
     }
 
-    // Final cleanup only (OnDestroy) — see startListening()'s comment for
-    // why this is no longer called on every ordinary stop.
+    // Final cleanup only (OnDestroy).
     private func teardownEngineIfIdle() {
         guard !isListening, !toneGenerator.isActive, engine.isRunning else { return }
         engine.stop()
@@ -571,10 +398,9 @@ public class Tune2MeAudioEngineModule: Module {
     }
 
     // The loudest channel: a guitar may be on an interface's second input.
-    // In drone mode, voice processing's output is channel 0.
     private func loudestChannel(of buffer: AVAudioPCMBuffer, channelData: UnsafePointer<UnsafeMutablePointer<Float>>) -> [Float] {
         let frameLength = Int(buffer.frameLength)
-        let channelCount = isDroneModeActive || buffer.format.isInterleaved ? 1 : Int(buffer.format.channelCount)
+        let channelCount = buffer.format.isInterleaved ? 1 : Int(buffer.format.channelCount)
         let channels = (0..<channelCount).map { Array(UnsafeBufferPointer(start: channelData[$0], count: frameLength)) }
         return channels.max { sumOfSquares($0) < sumOfSquares($1) } ?? []
     }

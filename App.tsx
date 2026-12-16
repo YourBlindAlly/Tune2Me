@@ -4,13 +4,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import HelpScreen from './src/screens/HelpScreen';
 import MainScreen from './src/screens/MainScreen';
-import AudioEngineDebugScreen from './src/screens/AudioEngineDebugScreen';
 import { colors } from './src/theme/theme';
 import { useAppFonts } from './src/theme/useAppFonts';
 
 const WELCOMED_KEY = 'tune2me.welcomed';
 
-type Screen = 'main' | 'welcome' | 'help' | 'testTools';
+type Screen = 'main' | 'welcome' | 'help';
 
 export default function App() {
   // Null until it is known whether this is the first time.
@@ -28,14 +27,12 @@ export default function App() {
   if (!fontsReady || screen === null) return <View style={{ flex: 1, backgroundColor: colors.walnut }} />;
   return (
     <SafeAreaProvider>
-      {screen === 'testTools' ? (
-        <AudioEngineDebugScreen onClose={() => setScreen('main')} />
-      ) : screen === 'welcome' ? (
+      {screen === 'welcome' ? (
         <HelpScreen welcome onClose={finishWelcome} />
       ) : screen === 'help' ? (
         <HelpScreen onClose={() => setScreen('main')} />
       ) : (
-        <MainScreen onOpenTestTools={() => setScreen('testTools')} onOpenHelp={() => setScreen('help')} />
+        <MainScreen onOpenHelp={() => setScreen('help')} />
       )}
     </SafeAreaProvider>
   );

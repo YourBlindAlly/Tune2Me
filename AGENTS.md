@@ -4,17 +4,17 @@ Accessibility-first iOS instrument tuner, built for a blind/VoiceOver-first user
 
 ## Project identity
 
-The app is called **Tune2Me**. Bundle identifier `com.rustyperez.tune2me` (`com.rustyperez.tune2me.preview` for the preview variant). Use `tune2me`/`Tune2Me` for any new file, folder, module, class, or identifier — no other working name.
+The app is called **Tune2Me**. Bundle identifier `com.rustyperez.tune2me`. Use `tune2me`/`Tune2Me` for any new file, folder, module, class, or identifier — no other working name.
 
 ## Architecture carried over from the sibling project, LyriCue
 
-This app deliberately reuses LyriCue's (`../LyriCue - audio prompter/LyriCue-app`) proven toolchain rather than reinventing it: same Expo/RN/React versions (SDK 57 line), same three-workflow GitHub Actions pipeline (`build-unsigned-ipa.yml` for free-Apple-ID SideStore sideloading, `build-testflight.yml` for signed TestFlight uploads, `build-preview-ipa.yml` for a separate-bundle-ID onboarding-testing variant), same `macos-26` runner + Xcode `26.4` pin (older runners can't compile Expo SDK 57's Swift 6.3 syntax), same local-Expo-module folder shape under `modules/`, same jest-expo test convention (colocated `*.test.ts`, no component tests, config inlined in `package.json`).
+This app reuses LyriCue's Expo/RN/React versions (SDK 57 line), the `macos-26` runner + Xcode `26.4` pin (older runners can't compile Expo SDK 57's Swift 6.3 syntax), the local-Expo-module folder shape under `modules/`, and the jest-expo test convention (colocated `*.test.ts`, no component tests). Builds are `build-adhoc.yml` (install page) and `build-testflight.yml` (upload to App Store Connect).
 
 **The one genuinely new piece**: a custom native Swift module (`modules/tune2me-audio-engine/`) owning the whole `AVAudioEngine` graph — real-time pitch detection (YIN algorithm) off a mic tap, user-selectable input (built-in mic by default, so a headphone mic never takes over), range-limited and band-pass-filtered detection, a `.default`-mode session while listening (`.measurement` was tried and lowered VoiceOver's volume, confirmed on-device 2026-09-14), and harmonic-stack tone synthesis for reference tones/confirmation sounds at exact target frequencies. None of this is achievable through `expo-audio`'s JS API alone. This is the single technical risk in the app and must be prototyped and validated on real hardware (four specific on-device checks — input selection, no VoiceOver ducking, pitch accuracy, tone frequency accuracy) before any screen UI is built on top of it.
 
 ## Getting it onto a phone
 
-Run the "Build and publish ad hoc" workflow (`build-adhoc.yml`) by hand, then install from https://yourblindally.github.io/bucket/ in Safari. This replaces the SideStore and TestFlight route described above.
+Run the "Build and publish ad hoc" workflow (`build-adhoc.yml`) by hand, then install from https://yourblindally.github.io/bucket/ in Safari.
 
 ## Accessibility lessons already learned (from building LyriCue for the same user) — apply directly, don't relearn
 

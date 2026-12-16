@@ -1,1 +1,1 @@
-The first time you open the app it now shows a Welcome to Tune2Me page with the help, and a Start tuning button. Also: reorganized help, fixed two-finger gestures, listening stops when you leave the app, and the vihuela.
+Cleanup for release: Test tools and the experiments behind them are gone, along with unused parts. Everything else should work as before, so please try listening, reference tones, Tune to me and switching inputs.
