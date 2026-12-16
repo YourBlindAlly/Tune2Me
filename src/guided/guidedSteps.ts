@@ -1,6 +1,6 @@
 import { noteName, stringName } from '../pitch/noteReading';
-import { IN_TUNE_CENTS } from '../pitch/noteReading';
-import { Tuning, midiToHz } from '../tunings/tunings';
+import { IN_TUNE_CENTS, centsFromString } from '../pitch/noteReading';
+import { Tuning } from '../tunings/tunings';
 
 // Tune to Me works through the strings one at a time.
 
@@ -19,14 +19,10 @@ export function guideSteps(tuning: Tuning): GuideStep[] {
   }));
 }
 
-export function centsFrom(frequencyHz: number, midi: number): number {
-  return 1200 * Math.log2(frequencyHz / midiToHz(midi));
-}
-
 /** How far a pitch is from the nearest note that counts for this step. */
 export function cents(frequencyHz: number, step: GuideStep): number {
   return step.midis
-    .map((midi) => centsFrom(frequencyHz, midi))
+    .map((midi) => centsFromString(frequencyHz, midi))
     .reduce((best, value) => (Math.abs(value) < Math.abs(best) ? value : best));
 }
 

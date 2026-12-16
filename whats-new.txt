@@ -1,1 +1,1 @@
-Low strings (E, A, D on guitar) now add the same note one and two octaves up, so the tone can be heard on the phone speaker. Tune to me no longer speaks readings while it listens. More changes to Tune to me are still being discussed.
+With an instrument chosen, the app no longer reports semitones. A low string heard an octave up now counts as that string, and notes more than a semitone and a half from every string are ignored. Use Chromatic for a string that is badly out. Also includes the clearer low reference tones.

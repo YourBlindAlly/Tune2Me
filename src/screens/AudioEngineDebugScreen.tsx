@@ -24,7 +24,8 @@ export default function AudioEngineDebugScreen({ onClose }: { onClose: () => voi
     tuning?.notes.map(midiToHz) ?? [],
   );
   const [speakReadings, setSpeakReadings] = useState(true);
-  const noteText = latestPitch ? phrase(readNote(latestPitch.frequencyHz, tuning)) : null;
+  const reading = latestPitch ? readNote(latestPitch.frequencyHz, tuning) : null;
+  const noteText = reading ? phrase(reading) : null;
   useSpokenReadings(latestPitch?.frequencyHz ?? null, latestPitch?.timestamp ?? null, tuning, speakReadings);
 
   useEffect(() => {

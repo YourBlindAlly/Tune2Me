@@ -22,16 +22,39 @@ export function stringName(midi: number, notes: number[]): string {
   return midi === Math.min(...sameName) ? `Low ${name}` : `High ${name}`;
 }
 
-/** Compares a pitch with the nearest string, or the nearest note if there is no tuning. */
-export function readNote(frequencyHz: number, tuning: Tuning | null): NoteReading {
-  const played = 69 + 12 * Math.log2(frequencyHz / 440);
-  const target = tuning
-    ? tuning.notes.reduce((best, note) => (Math.abs(note - played) < Math.abs(best - played) ? note : best))
-    : Math.round(played);
-  return {
-    note: tuning ? stringName(target, tuning.notes) : noteName(target),
-    cents: Math.round(1200 * Math.log2(frequencyHz / midiToHz(target))),
-  };
+// With a tuning, a pitch farther than this from every string is not reported.
+export const MAX_OFF_CENTS = 150;
+
+/**
+ * Cents from the note, also allowing for the octave above it: a plucked low
+ * string is sometimes heard an octave up. Whichever is nearer counts.
+ */
+export function centsFromString(frequencyHz: number, midi: number): number {
+  const direct = 1200 * Math.log2(frequencyHz / midiToHz(midi));
+  const overtone = direct - 1200;
+  return Math.abs(overtone) < Math.abs(direct) ? overtone : direct;
+}
+
+/**
+ * Compares a pitch with the nearest string, or the nearest note if there is no
+ * tuning. Null when it is too far from every string to say anything useful.
+ */
+export function readNote(frequencyHz: number, tuning: Tuning | null): NoteReading | null {
+  if (!tuning) {
+    const nearest = Math.round(69 + 12 * Math.log2(frequencyHz / 440));
+    return { note: noteName(nearest), cents: Math.round(1200 * Math.log2(frequencyHz / midiToHz(nearest))) };
+  }
+  let target = tuning.notes[0];
+  let off = centsFromString(frequencyHz, target);
+  for (const note of tuning.notes.slice(1)) {
+    const value = centsFromString(frequencyHz, note);
+    if (Math.abs(value) < Math.abs(off)) {
+      target = note;
+      off = value;
+    }
+  }
+  if (Math.abs(off) > MAX_OFF_CENTS) return null;
+  return { note: stringName(target, tuning.notes), cents: Math.round(off) };
 }
 
 export function isInTune(reading: NoteReading): boolean {
@@ -43,8 +66,5 @@ export function phrase(reading: NoteReading, includeNote = true): string {
   const lead = includeNote ? `${reading.note}, ` : '';
   if (isInTune(reading)) return `${lead}in tune`;
   const direction = reading.cents < 0 ? 'flat' : 'sharp';
-  const size = Math.abs(reading.cents);
-  if (size < 100) return `${lead}${size} cents ${direction}`;
-  const semitones = Math.round(size / 100);
-  return `${lead}${semitones} ${semitones === 1 ? 'semitone' : 'semitones'} ${direction}`;
+  return `${lead}${Math.abs(reading.cents)} cents ${direction}`;
 }
