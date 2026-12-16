@@ -1,1 +1,1 @@
-Fixed: the two-finger double tap now starts and stops things, and the two-finger scrub goes back from Settings and Help. Also: listening and tones stop when you leave the app (see Keep going in background in Settings), and the vihuela was added.
+Help is reorganized: getting started first, then the modes, getting around, settings and privacy. Also: the two-finger double tap and scrub are fixed, listening stops when you leave the app, and the vihuela was added.

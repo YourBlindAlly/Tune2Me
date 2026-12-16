@@ -5,45 +5,56 @@ export type HelpSection = { heading: string; paragraphs: string[] };
 
 export const HELP_SECTIONS: HelpSection[] = [
   {
-    heading: 'Getting around',
+    heading: 'Getting started',
     paragraphs: [
-      'With VoiceOver, swipe up or down on a control to change it. Up means on, start, faster or higher. Down means off, stop, slower or lower. Lists such as Mode and Instrument move forward and back. Without VoiceOver, tap.',
-      'Things you set once, such as the voice, input and Reference A, are in Settings near the bottom of the main screen.',
-      'A two finger double tap starts or stops whatever the current mode does: listening, a reference tone, or Tune to me.',
-      'The app remembers your instrument, mode and settings.',
-      'Leaving the app or locking the screen stops listening and tones. To have them carry on, turn on Keep going in background in Settings.',
+      'Choose a mode, choose an instrument, and start tuning.',
+      '1. Mode: Tune by listening, Reference tones, or Tune to me.',
+      '2. Instrument: guitar, bass, ukulele, vihuela, violin and more.',
+      '3. Start: in Tune by listening, use Start Listening and play a string. In Reference tones, tap a string to hear it. In Tune to me, use Start Tune to Me.',
+      'The app remembers your choices for next time.',
     ],
   },
   {
     heading: 'Tune by listening',
     paragraphs: [
-      'Start listening, then play one string at a time. The app says which string it hears and how many cents flat or sharp it is. If you turn Speak readings off in Settings, double tap the large shape to hear the reading.',
-      'The screen turns green when you are in tune and maroon when you are not.',
+      'Play one string at a time. The app says which string it hears and how many cents flat or sharp it is. The screen turns green when you are in tune and maroon when you are not.',
+      'If you turn Speak readings off in Settings, double tap the large shape to hear the reading.',
       'A note that is far from every string gets no reading. If a string is badly out, for example a new one you are winding up, set Instrument to Chromatic and the app will name whatever note it hears.',
+      'In a loud room, hold the phone against the body of your guitar or other instrument so it picks up the vibration.',
     ],
   },
   {
     heading: 'Reference tones',
     paragraphs: [
-      'Tap a string to hear it, and tune by ear. Tone length, in Settings, can be 8 seconds or until you stop it.',
-      'Swipe the Instrument control to Tuning notes for Concert A, B flat, F and C.',
+      'Tap a string to hear it, and tune by ear. Tap it again to stop. A tone lasts 8 seconds, or until you stop it if you change Tone length in Settings.',
+      'For band and orchestra tuning notes, set Instrument to Tuning notes. You will find Concert A, B flat, F and C.',
     ],
   },
   {
     heading: 'Tune to me',
     paragraphs: [
-      'The app plays a string, then listens while you match it. Wait for the tone to finish before you play. When you are in tune you hear a short pluck, and it moves to the next string.',
+      'The app names a string, plays it, then listens while you match it. Wait for the tone to finish before you play. When you are in tune you hear a short pluck, and it moves to the next string.',
       'Double tap the large shape to hear the tone again. Use the String control to jump to another string.',
     ],
   },
   {
-    heading: 'Tips',
+    heading: 'Getting around',
     paragraphs: [
-      'In a loud room, hold the phone against the body of your guitar or other instrument so it picks up the vibration.',
-      'If the start of spoken notes gets cut off, change the Voice setting in Settings. Try App voice first, or VoiceOver if you like it better.',
-      'App voice has its own Speech speed setting.',
-      'When you plug in a pickup, interface or headset microphone, the app offers to use it. You can change your mind with Input in Settings. The phone microphone is used unless you pick something else.',
-      'Reference A is normally 440 hertz. Change it only if the people you play with tune to something else.',
+      'With VoiceOver, swipe up or down on a control to change it. Up means on, start, faster or higher. Down means off, stop, slower or lower. Lists such as Mode and Instrument move forward and back. Without VoiceOver, tap.',
+      'A two finger double tap starts or stops listening or Tune to me, and stops a reference tone.',
+      'A two finger scrub goes back from Settings and Help.',
+    ],
+  },
+  {
+    heading: 'Settings',
+    paragraphs: [
+      'The Settings link is near the bottom of the main screen.',
+      'Speak readings: turns spoken readings on or off.',
+      'Voice and Speech speed: App voice is the usual choice, with its own speed. If the start of spoken notes gets cut off, try the other voice.',
+      'Input: the phone microphone is used unless you pick something else. When you plug in a pickup, interface or headset microphone, the app offers to use it.',
+      'Tone sound and Tone length: how reference tones sound and how long they last.',
+      'Reference A: normally 440 hertz. Change it only if the people you play with tune to something else.',
+      'Keep going in background: normally off, so listening and tones stop when you leave the app or lock the screen.',
     ],
   },
   {
