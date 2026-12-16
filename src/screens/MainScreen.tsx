@@ -179,7 +179,7 @@ export default function MainScreen({ onOpenTestTools, onOpenHelp }: Props) {
 
   return (
     // VoiceOver's two-finger double tap starts and stops listening, or stops the tone, from anywhere.
-    <View style={styles.screen} onMagicTap={magicTap}>
+    <View style={styles.screen} onMagicTap={magicTap} collapsable={false}>
     <SafeAreaView style={[styles.screen, { backgroundColor: background }]} edges={['top', 'bottom']}>
       <StatusBar style="light" />
       <ScrollView contentContainerStyle={styles.container}>

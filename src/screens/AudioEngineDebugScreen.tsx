@@ -117,7 +117,7 @@ export default function AudioEngineDebugScreen({ onClose }: { onClose: () => voi
   };
 
   return (
-    <View style={styles.screen} onAccessibilityEscape={close}>
+    <View style={styles.screen} onAccessibilityEscape={close} collapsable={false}>
     <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
       <Pressable onPress={close} style={styles.button} accessibilityRole="button" hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}>
         <Text style={styles.buttonText}>Back</Text>

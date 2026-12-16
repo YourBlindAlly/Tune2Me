@@ -9,7 +9,7 @@ import { colors, fonts } from '../theme/theme';
 export default function HelpScreen({ onClose }: { onClose: () => void }) {
   return (
     // VoiceOver's two-finger scrub goes back.
-    <View style={styles.screen} onAccessibilityEscape={onClose}>
+    <View style={styles.screen} onAccessibilityEscape={onClose} collapsable={false}>
       <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
         <ScrollView contentContainerStyle={styles.container}>
           <Pressable onPress={onClose} accessibilityRole="button">

@@ -22,7 +22,7 @@ export default function SettingsScreen({ settings, inputName, onStepInput, onClo
   const { toneLength, setLength, referenceA, stepReferenceA, keepInBackground, setKeepInBackground } = settings;
   return (
     // VoiceOver's two-finger scrub goes back.
-    <View style={styles.screen} onAccessibilityEscape={onClose}>
+    <View style={styles.screen} onAccessibilityEscape={onClose} collapsable={false}>
       <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
         <ScrollView contentContainerStyle={styles.container}>
           <Pressable onPress={onClose} accessibilityRole="button">
