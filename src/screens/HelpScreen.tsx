@@ -18,20 +18,22 @@ export default function HelpScreen({ welcome = false, onClose }: Props) {
       {welcome ? 'Welcome to Tune2Me' : 'Help and privacy'}
     </Text>
   );
+  const closeButton = (
+    <Pressable onPress={onClose} accessibilityRole="button">
+      <PentagonFrame fill={colors.teal} stroke={colors.cream} style={styles.back}>
+        <Text style={styles.backText}>{welcome ? 'Start tuning' : 'Back'}</Text>
+      </PentagonFrame>
+    </Pressable>
+  );
   return (
     // VoiceOver's two-finger scrub goes back.
     <View style={styles.screen} onAccessibilityEscape={onClose} collapsable={false}>
       <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
         <ScrollView contentContainerStyle={styles.container}>
-          {/* The greeting comes first; otherwise the way back does. */}
-          {welcome && title}
-          <Pressable onPress={onClose} accessibilityRole="button">
-            <PentagonFrame fill={colors.teal} stroke={colors.cream} style={styles.back}>
-              <Text style={styles.backText}>{welcome ? 'Start tuning' : 'Back'}</Text>
-            </PentagonFrame>
-          </Pressable>
-          {!welcome && title}
-          {HELP_SECTIONS.map(({ heading, paragraphs }) => (
+          {/* Help starts with the way back. The welcome offers its button after Getting started. */}
+          {!welcome && closeButton}
+          {title}
+          {HELP_SECTIONS.map(({ heading, paragraphs }, index) => (
             <View key={heading} style={styles.section}>
               <MeanderBorder />
               <Text style={styles.heading} accessibilityRole="header">
@@ -42,6 +44,7 @@ export default function HelpScreen({ welcome = false, onClose }: Props) {
                   {paragraph}
                 </Text>
               ))}
+              {welcome && index === 0 && closeButton}
             </View>
           ))}
         </ScrollView>

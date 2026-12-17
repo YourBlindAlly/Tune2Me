@@ -1,1 +1,1 @@
-Cleanup for release: Test tools and the experiments behind them are gone, along with unused parts. Everything else should work as before, so please try listening, reference tones, Tune to me and switching inputs.
+Clearer help: buttons are called by the names VoiceOver says, and on the welcome page Start tuning now comes after Getting started.

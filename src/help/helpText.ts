@@ -10,7 +10,7 @@ export const HELP_SECTIONS: HelpSection[] = [
       'Choose a mode, choose an instrument, and start tuning.',
       '1. Mode: Tune by listening, Reference tones, or Tune to me.',
       '2. Instrument: guitar, bass, ukulele, vihuela, violin and more.',
-      '3. Start: in Tune by listening, use Start Listening and play a string. In Reference tones, tap a string to hear it. In Tune to me, use Start Tune to Me.',
+      '3. Start: in Tune by listening, turn on Listening and play a string. In Reference tones, tap a string button to hear it. In Tune to me, turn on Tune to me.',
       'The app remembers your choices for next time.',
     ],
   },
@@ -18,7 +18,7 @@ export const HELP_SECTIONS: HelpSection[] = [
     heading: 'Tune by listening',
     paragraphs: [
       'Play one string at a time. The app says which string it hears and how many cents flat or sharp it is. The screen turns green when you are in tune and maroon when you are not.',
-      'If you turn Speak readings off in Settings, double tap the large shape to hear the reading.',
+      'If you turn Speak readings off in Settings, tap the Speak reading button to hear the current reading.',
       'A note that is far from every string gets no reading. If a string is badly out, for example a new one you are winding up, set Instrument to Chromatic and the app will name whatever note it hears.',
       'In a loud room, hold the phone against the body of your guitar or other instrument so it picks up the vibration.',
     ],
@@ -26,15 +26,15 @@ export const HELP_SECTIONS: HelpSection[] = [
   {
     heading: 'Reference tones',
     paragraphs: [
-      'Tap a string to hear it, and tune by ear. Tap it again to stop. A tone lasts 8 seconds, or until you stop it if you change Tone length in Settings.',
-      'For band and orchestra tuning notes, set Instrument to Tuning notes. You will find Concert A, B flat, F and C.',
+      'Tap a string button to hear it, and tune by ear. Tap it again to stop. A tone lasts 8 seconds, or until you stop it if you change Tone length in Settings.',
+      'For band and orchestra tuning notes, set Instrument to Tuning notes. You will find buttons for Concert A, B flat, F and C.',
     ],
   },
   {
     heading: 'Tune to me',
     paragraphs: [
-      'The app names a string, plays it, then listens while you match it. Wait for the tone to finish before you play. When you are in tune you hear a short pluck, and it moves to the next string.',
-      'Double tap the large shape to hear the tone again. Use the String control to jump to another string.',
+      'The app names a string, plays its note, then listens while you match it. Wait for the tone to finish before you play. When you are in tune you hear a short pluck, and it moves to the next string.',
+      'Tap the Play the tone again button to hear the note once more. Use the String control to jump to another string.',
     ],
   },
   {
