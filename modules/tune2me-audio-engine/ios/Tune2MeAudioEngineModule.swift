@@ -71,7 +71,9 @@ public class Tune2MeAudioEngineModule: Module {
         }.runOnQueue(.main)
 
         AsyncFunction("stopListening") { () -> Void in
+            let wasListening = self.isListening
             self.stopListening()
+            if wasListening { self.releaseMicrophone() }
         }.runOnQueue(.main)
 
         AsyncFunction("playTone") { (frequencyHz: Double, durationSeconds: Double, timbre: String) throws -> Void in
@@ -395,6 +397,40 @@ public class Tune2MeAudioEngineModule: Module {
         guard isListening else { return }
         engine.inputNode.removeTap(onBus: 0)
         isListening = false
+    }
+
+    // Removing the tap leaves the engine's input running, and iOS keeps showing
+    // "microphone in use" and holds the session in recording mode (Siri then
+    // cannot open apps, and other audio can crackle). An engine whose input
+    // node has been used cannot give the input up, so stop it and use a fresh
+    // one that never asks for the input. Tones and speech start it again
+    // without recording when they need it.
+    private var releaseScheduled = false
+
+    private func releaseMicrophone(attempt: Int = 0) {
+        if attempt == 0 {
+            guard !releaseScheduled else { return }
+            releaseScheduled = true
+            pendingInputWork?.cancel()
+            pendingInputWork = nil
+        }
+        // Started listening again meanwhile: nothing to release.
+        if isListening { releaseScheduled = false; return }
+        // Let a spoken line finish first (up to about ten seconds).
+        if speaker.isSpeaking && attempt < 40 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+                self?.releaseMicrophone(attempt: attempt + 1)
+            }
+            return
+        }
+        releaseScheduled = false
+        let toneWasPlaying = toneGenerator.isActive
+        speaker.stop()
+        engine.stop()
+        engine = AVAudioEngine()
+        sourceNode = nil
+        recordingCapable = false
+        if toneWasPlaying { try? ensureEngineRunning(needsRecording: false) }
     }
 
     private func handleEngineConfigurationChange() {

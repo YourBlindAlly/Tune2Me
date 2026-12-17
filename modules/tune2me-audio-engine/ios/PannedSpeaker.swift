@@ -42,6 +42,8 @@ final class PannedSpeaker {
         }
     }
 
+    var isSpeaking: Bool { promise != nil }
+
     /// Call before the engine is stopped or replaced.
     func stop() {
         guard let promise = end() else { return }

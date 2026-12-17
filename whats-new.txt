@@ -1,1 +1,1 @@
-A tuning bar under the note shows how flat or sharp you are, with an orange marker that slides to the green middle as you get in tune.
+Stopping listening now fully lets go of the microphone, so the orange microphone light goes out and other apps and Siri are no longer held up.
