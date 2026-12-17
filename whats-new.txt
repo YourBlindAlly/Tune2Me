@@ -1,1 +1,1 @@
-The version and build number are now at the bottom of Settings. Help also explains why the app voice may sound different from VoiceOver.
+Listening now picks up again when you come back to the app. New in Settings: Pan app sound sends the app voice and tones to the left or right.

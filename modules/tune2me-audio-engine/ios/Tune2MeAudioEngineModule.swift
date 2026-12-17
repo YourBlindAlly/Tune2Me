@@ -14,6 +14,9 @@ public class Tune2MeAudioEngineModule: Module {
     private var engine = AVAudioEngine()
     private let toneGenerator = ToneGenerator()
     private var sourceNode: AVAudioSourceNode?
+    private let speaker = PannedSpeaker()
+    // -1 left, 0 centre, 1 right. Set on the main thread, read by the tone's render block.
+    private var pan: Float = 0
     private var isListening = false
     private var lastEmitTime: TimeInterval = 0
     // ~15Hz is plenty for a tuning UI — no need to emit at audio rate.
@@ -80,6 +83,21 @@ public class Tune2MeAudioEngineModule: Module {
                 timbre: ToneTimbre(rawValue: timbre) ?? .warm
             )
         }.runOnQueue(.main)
+
+        // Only used when panned; in the centre JavaScript speaks the usual way.
+        AsyncFunction("speakPanned") { (text: String, voice: String?, rate: Double, promise: Promise) in
+            do {
+                try self.ensureEngineRunning(needsRecording: self.isListening)
+            } catch {
+                promise.reject("ERR_PANNED_SPEECH", error.localizedDescription)
+                return
+            }
+            self.speaker.speak(text: text, voice: voice, rate: rate, pan: self.pan, engine: self.engine, promise: promise)
+        }.runOnQueue(.main)
+
+        Function("setPan") { (pan: Double) in
+            self.pan = Float(min(max(pan, -1), 1))
+        }
 
         Function("stopTone") {
             self.toneGenerator.fadeOut()
@@ -166,6 +184,7 @@ public class Tune2MeAudioEngineModule: Module {
         // Set only the first time; changing it again later would glitch speech.
         if session.category != .playAndRecord || session.mode != .default {
             if engine.isRunning {
+                speaker.stop()
                 engine.stop()
                 recordingCapable = false
             }
@@ -220,6 +239,7 @@ public class Tune2MeAudioEngineModule: Module {
     private func rebuildEngine() throws {
         let wasListening = isListening
         stopListening()
+        speaker.stop()
         engine.stop()
         engine = AVAudioEngine()
         sourceNode = nil
@@ -258,6 +278,7 @@ public class Tune2MeAudioEngineModule: Module {
 
     private func ensureEngineRunning(needsRecording: Bool) throws {
         if engine.isRunning && (recordingCapable || !needsRecording) { return }
+        speaker.stop()
         if engine.isRunning { engine.stop() }
         try configureSession(needsRecording: needsRecording)
         attachSourceNodeIfNeeded()
@@ -301,6 +322,11 @@ public class Tune2MeAudioEngineModule: Module {
                     memcpy(destination, data, Int(min(first.mDataByteSize, bufferList[index].mDataByteSize)))
                 }
             }
+            // Panned: silence the other side of a stereo output.
+            if bufferList.count > 1 && self.pan != 0 {
+                let muted = bufferList[self.pan < 0 ? 1 : 0]
+                if let silent = muted.mData { memset(silent, 0, Int(muted.mDataByteSize)) }
+            }
             return noErr
         }
 
@@ -334,6 +360,7 @@ public class Tune2MeAudioEngineModule: Module {
         // installTap throws an uncatchable exception on an unusable format.
         // A change of input can take a moment, so start over once.
         if !isInputReady {
+            speaker.stop()
             engine.stop()
             recordingCapable = false
             try ensureEngineRunning(needsRecording: true)
@@ -372,6 +399,7 @@ public class Tune2MeAudioEngineModule: Module {
 
     private func handleEngineConfigurationChange() {
         // Restart the engine if it is supposed to be running.
+        if !engine.isRunning { speaker.stop() }
         guard !engine.isRunning, isListening || toneGenerator.isActive else { return }
         if isListening {
             rebuildEngineReportingErrors()
@@ -383,6 +411,7 @@ public class Tune2MeAudioEngineModule: Module {
 
     // Final cleanup only (OnDestroy).
     private func teardownEngineIfIdle() {
+        speaker.stop()
         guard !isListening, !toneGenerator.isActive, engine.isRunning else { return }
         engine.stop()
         recordingCapable = false

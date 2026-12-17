@@ -33,12 +33,12 @@ type Props = { onOpenHelp: () => void };
 
 export default function MainScreen({ onOpenHelp }: Props) {
   const settings = useSavedSettings();
-  const { loaded, tuning, stepTuning, speakReadings, mode, stepMode, toneStyle, voice, speed, tuningNotes, stepToneInstrument, toneLength, referenceA, keepInBackground } =
+  const { loaded, tuning, stepTuning, speakReadings, mode, stepMode, toneStyle, voice, speed, pan, tuningNotes, stepToneInstrument, toneLength, referenceA, keepInBackground } =
     settings;
   const [showSettings, setShowSettings] = useState(false);
   // Set while rendering, so every frequency worked out below already uses it.
   setReferenceA(referenceA);
-  useEffect(() => configureSpeech({ voice, speed }), [voice, speed]);
+  useEffect(() => configureSpeech({ voice, speed, pan }), [voice, speed, pan]);
   useEffect(() => {
     chooseBestVoice(Intl.DateTimeFormat().resolvedOptions().locale);
   }, []);
@@ -84,10 +84,22 @@ export default function MainScreen({ onOpenHelp }: Props) {
     };
   }, [isListening]);
 
-  // Tune to me and reference tones stop themselves; this covers plain listening.
-  useStopOnBackground(keepInBackground, () => {
-    if (mode === 'listen' && isListening) stop();
-  });
+  // Tune to me and reference tones stop themselves; this covers plain listening,
+  // which also picks up again on the way back.
+  const pausedByLeaving = useRef(false);
+  useStopOnBackground(
+    keepInBackground,
+    () => {
+      if (mode !== 'listen' || !isListening) return;
+      pausedByLeaving.current = true;
+      stop();
+    },
+    () => {
+      if (!pausedByLeaving.current) return;
+      pausedByLeaving.current = false;
+      start();
+    },
+  );
 
   // Reference tones need an instrument with strings.
   useEffect(() => {

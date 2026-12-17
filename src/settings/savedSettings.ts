@@ -5,7 +5,7 @@ import { REFERENCE_A_CHOICES, REFERENCE_A_ORDER, ReferenceA, TUNINGS, Tuning } f
 import { TONE_LENGTHS, TONE_STYLE_IDS, ToneLength, ToneStyleId } from '../tones/toneStyles';
 import { stepToneSet } from '../tones/tuningNotes';
 import { clampChoice, nextChoice, validChoice } from './choices';
-import { SPEEDS, SPEED_ORDER, SpeedChoice, VOICES, VoiceChoice } from '../speech/speechSettings';
+import { PANS, Pan, SPEEDS, SPEED_ORDER, SpeedChoice, VOICES, VoiceChoice } from '../speech/speechSettings';
 
 // null is "Chromatic": the nearest note of any kind, no narrowing to an instrument.
 export const TUNING_CHOICES: (Tuning | null)[] = [...TUNINGS, null];
@@ -20,6 +20,7 @@ const TUNING_NOTES_KEY = 'tune2me.tuningNotes';
 const LENGTH_KEY = 'tune2me.toneLength';
 const REFERENCE_KEY = 'tune2me.referenceA';
 const BACKGROUND_KEY = 'tune2me.keepInBackground';
+const PAN_KEY = 'tune2me.pan';
 const CHROMATIC_ID = 'chromatic';
 
 export const MODES = ['listen', 'tones', 'guided'] as const;
@@ -48,6 +49,8 @@ export function useSavedSettings() {
   const [voice, setVoice] = useState<VoiceChoice>('app');
   const [speed, setSpeed] = useState<SpeedChoice>('normal');
 
+  const [pan, setPan] = useState<Pan>('center');
+
   useEffect(() => {
     Promise.all([
       AsyncStorage.getItem(TUNING_KEY),
@@ -60,9 +63,11 @@ export function useSavedSettings() {
       AsyncStorage.getItem(LENGTH_KEY),
       AsyncStorage.getItem(REFERENCE_KEY),
       AsyncStorage.getItem(BACKGROUND_KEY),
+      AsyncStorage.getItem(PAN_KEY),
     ])
-      .then(([tuningId, speak, savedMode, savedToneStyle, savedVoice, savedSpeed, savedNotes, savedLength, savedReference, savedKeep]) => {
+      .then(([tuningId, speak, savedMode, savedToneStyle, savedVoice, savedSpeed, savedNotes, savedLength, savedReference, savedKeep, savedPan]) => {
         setKeep(savedKeep === 'on');
+        setPan(savedPan === 'left' || savedPan === 'right' ? savedPan : 'center');
         setTuningNotes(savedNotes === 'on');
         setToneLength(validChoice(TONE_LENGTHS, savedLength));
         setReference(validChoice(REFERENCE_A_CHOICES, savedReference));
@@ -113,6 +118,15 @@ export function useSavedSettings() {
     setReference((current) => {
       const next = (wrap ? nextChoice : clampChoice)(REFERENCE_A_ORDER, current, step);
       AsyncStorage.setItem(REFERENCE_KEY, next).catch(() => {});
+      return next;
+    });
+  }, []);
+
+  // Up is right, down is left, stopping at the ends; a tap goes round.
+  const stepPan = useCallback((step: number, wrap = false) => {
+    setPan((current) => {
+      const next = (wrap ? nextChoice : clampChoice)(PANS, current, step);
+      AsyncStorage.setItem(PAN_KEY, next).catch(() => {});
       return next;
     });
   }, []);
@@ -181,5 +195,7 @@ export function useSavedSettings() {
     stepVoice,
     speed,
     stepSpeed,
+    pan,
+    stepPan,
   };
 }

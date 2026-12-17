@@ -22,6 +22,8 @@ const stub = {
     console.warn('Tune2MeAudioEngine: tone playback is not available on web.');
   },
   stopTone(): void {},
+  setPan(_pan: number): void {},
+  async speakPanned(_text: string, _voice: string | null, _rate: number): Promise<void> {},
   addListener<EventName extends keyof Tune2MeAudioEngineEvents>(eventName: EventName, listener: Listener<EventName>) {
     if (!listeners.has(eventName)) listeners.set(eventName, new Set());
     listeners.get(eventName)!.add(listener as (event: unknown) => void);

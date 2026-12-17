@@ -40,6 +40,10 @@ declare class Tune2MeAudioEngineModule extends NativeModule<Tune2MeAudioEngineEv
   /** timbre: "warm", "pure" or "plucked". */
   playTone(frequencyHz: number, durationSeconds: number, timbre: string): Promise<void>;
   stopTone(): void;
+  /** -1 left, 0 centre, 1 right. Applies to tones and panned speech. */
+  setPan(pan: number): void;
+  /** Speaks through the engine on the panned side. Resolves when finished or cut off. */
+  speakPanned(text: string, voice: string | null, rate: number): Promise<void>;
 }
 
 export default requireNativeModule<Tune2MeAudioEngineModule>('Tune2MeAudioEngine');

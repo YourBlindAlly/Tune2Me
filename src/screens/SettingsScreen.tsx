@@ -5,7 +5,7 @@ import CycleControl from '../components/CycleControl';
 import MeanderBorder from '../components/MeanderBorder';
 import PentagonFrame from '../components/PentagonFrame';
 import { useSavedSettings } from '../settings/savedSettings';
-import { SPEED_NAMES, VOICE_NAMES } from '../speech/speechSettings';
+import { PAN_NAMES, SPEED_NAMES, VOICE_NAMES } from '../speech/speechSettings';
 import { TONE_LENGTH_NAMES, toneStyleName } from '../tones/toneStyles';
 import { MAX_FONT_SCALE, colors, fonts } from '../theme/theme';
 
@@ -21,6 +21,7 @@ type Props = {
 export default function SettingsScreen({ settings, inputName, onStepInput, onClose }: Props) {
   const { speakReadings, setSpeaking, voice, stepVoice, speed, stepSpeed, toneStyle, stepToneStyle } = settings;
   const { toneLength, setLength, referenceA, stepReferenceA, keepInBackground, setKeepInBackground } = settings;
+  const { pan, stepPan } = settings;
   return (
     // VoiceOver's two-finger scrub goes back.
     <View style={styles.screen} onAccessibilityEscape={onClose} collapsable={false}>
@@ -49,6 +50,13 @@ export default function SettingsScreen({ settings, inputName, onStepInput, onClo
             hint="Swipe up for faster, down for slower"
             onStep={stepSpeed}
             onTap={() => stepSpeed(1, true)}
+          />
+          <CycleControl
+            label="Pan app sound"
+            value={PAN_NAMES[pan]}
+            hint="Swipe up for right, down for left"
+            onStep={stepPan}
+            onTap={() => stepPan(1, true)}
           />
           <CycleControl label="Input" value={inputName} onStep={onStepInput} />
           <CycleControl label="Tone sound" value={toneStyleName(toneStyle)} onStep={stepToneStyle} />

@@ -1,6 +1,7 @@
 import { AccessibilityInfo } from 'react-native';
 import * as Speech from 'expo-speech';
-import { AvailableVoice, SPEED_RATES, SpeedChoice, VoiceChoice, bestVoice } from '../speech/speechSettings';
+import Tune2MeAudioEngine from '../../modules/tune2me-audio-engine/src/Tune2MeAudioEngineModule';
+import { AvailableVoice, PAN_VALUES, Pan, SPEED_RATES, SpeedChoice, VoiceChoice, bestVoice } from '../speech/speechSettings';
 
 // Says things aloud, and records when it is talking so the detector can ignore
 // what the mic picks up meanwhile.
@@ -24,10 +25,15 @@ let listening = false;
 let voice: VoiceChoice = 'app';
 let rate = 1;
 let voiceId: string | null = null;
+let panned = false;
+// Only the newest line's ending counts.
+let line = 0;
 
-export function configureSpeech(settings: { voice: VoiceChoice; speed: SpeedChoice }): void {
+export function configureSpeech(settings: { voice: VoiceChoice; speed: SpeedChoice; pan: Pan }): void {
   voice = settings.voice;
   rate = SPEED_RATES[settings.speed];
+  panned = settings.pan !== 'center';
+  Tune2MeAudioEngine.setPan(PAN_VALUES[settings.pan]);
 }
 
 export function usesAppVoice(): boolean {
@@ -51,14 +57,22 @@ function finished(): void {
 export function announce(message: string): void {
   if (voice === 'app') {
     quietAfter = Date.now() + MAX_APP_SPEECH_MS;
-    Speech.speak(message, {
-      rate,
-      voice: voiceId ?? undefined,
-      useApplicationAudioSession: true,
-      onDone: finished,
-      onStopped: finished,
-      onError: finished,
-    });
+    const current = ++line;
+    const ended = () => {
+      if (current === line) finished();
+    };
+    const centred = () =>
+      Speech.speak(message, {
+        rate,
+        voice: voiceId ?? undefined,
+        useApplicationAudioSession: true,
+        onDone: ended,
+        onStopped: ended,
+        onError: ended,
+      });
+    // A voice that can't be panned is still heard, in the centre.
+    if (panned) Tune2MeAudioEngine.speakPanned(message, voiceId, rate).then(ended, centred);
+    else centred();
     return;
   }
   if (!listening) {

@@ -11,6 +11,11 @@ export const SPEED_ORDER: readonly SpeedChoice[] = ['slow', 'normal', 'fast', 'f
 export const SPEED_NAMES: Record<SpeedChoice, string> = { normal: 'Normal', fast: 'Fast', faster: 'Faster', slow: 'Slow' };
 export const SPEED_RATES: Record<SpeedChoice, number> = { normal: 1.0, fast: 1.25, faster: 1.5, slow: 0.85 };
 
+export const PANS = ['left', 'center', 'right'] as const;
+export type Pan = (typeof PANS)[number];
+export const PAN_NAMES: Record<Pan, string> = { left: 'Left', center: 'Center', right: 'Right' };
+export const PAN_VALUES: Record<Pan, number> = { left: -1, center: 0, right: 1 };
+
 export type AvailableVoice = { identifier: string; quality: string; language: string };
 
 /**
