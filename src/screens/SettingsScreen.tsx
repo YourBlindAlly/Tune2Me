@@ -1,5 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import * as Application from 'expo-application';
 import CycleControl from '../components/CycleControl';
 import MeanderBorder from '../components/MeanderBorder';
 import PentagonFrame from '../components/PentagonFrame';
@@ -72,6 +73,9 @@ export default function SettingsScreen({ settings, inputName, onStepInput, onClo
             onStep={(step) => setKeepInBackground(step > 0)}
             onTap={() => setKeepInBackground(!keepInBackground)}
           />
+          <Text style={styles.version} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+            Version {Application.nativeApplicationVersion}, build {Application.nativeBuildVersion}
+          </Text>
         </ScrollView>
       </SafeAreaView>
     </View>
@@ -83,4 +87,5 @@ const styles = StyleSheet.create({
   container: { padding: 20, gap: 16 },
   back: { color: colors.cream, fontFamily: fonts.bodyBold, fontSize: 22 },
   title: { color: colors.cream, fontFamily: fonts.display, fontSize: 34 },
+  version: { color: colors.creamDim, fontFamily: fonts.body, fontSize: 14, textAlign: 'center' },
 });
