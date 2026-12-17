@@ -1,1 +1,1 @@
-Listening now picks up again when you come back to the app. New in Settings: Pan app sound sends the app voice and tones to the left or right.
+A tuning bar under the note shows how flat or sharp you are, with an orange marker that slides to the green middle as you get in tune.

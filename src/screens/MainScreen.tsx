@@ -14,6 +14,7 @@ import CycleControl from '../components/CycleControl';
 import MeanderBorder from '../components/MeanderBorder';
 import PentagonFrame from '../components/PentagonFrame';
 import ReferenceTones from '../components/ReferenceTones';
+import TuningBar from '../components/TuningBar';
 import TuneToMe, { Indicator } from '../components/TuneToMe';
 import RegularPentagon from '../components/RegularPentagon';
 import SettingsScreen from './SettingsScreen';
@@ -287,6 +288,8 @@ export default function MainScreen({ onOpenHelp }: Props) {
             </Text>
           </RegularPentagon>
         </Pressable>
+
+        <TuningBar cents={shown ? shown.cents : null} />
 
         <MeanderBorder />
 
