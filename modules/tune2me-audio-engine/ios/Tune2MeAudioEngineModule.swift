@@ -44,6 +44,11 @@ public class Tune2MeAudioEngineModule: Module {
 
         Events("onPitchDetected", "onInputRouteChanged", "onListeningFailed")
 
+        // Wraps a screen to receive VoiceOver's two-finger double tap.
+        View(MagicTapView.self) {
+            Events("onMagicTap")
+        }
+
         OnCreate {
             self.routeObserver = NotificationCenter.default.addObserver(
                 forName: AVAudioSession.routeChangeNotification,

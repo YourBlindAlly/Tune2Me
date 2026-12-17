@@ -42,7 +42,7 @@ export const HELP_SECTIONS: HelpSection[] = [
     paragraphs: [
       'With VoiceOver, swipe up or down on a control to change it. Up means on, start, faster or higher. Down means off, stop, slower or lower. Lists such as Mode and Instrument move forward and back. Without VoiceOver, tap.',
       'A two finger double tap starts or stops listening or Tune to me, and stops a reference tone.',
-      'A two finger scrub goes back from Settings and Help.',
+      'A two finger scrub goes back from Settings and Help. If you were listening when you opened them, listening starts again when you come back.',
     ],
   },
   {

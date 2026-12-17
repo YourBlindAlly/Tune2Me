@@ -1,1 +1,1 @@
-Stopping listening now fully lets go of the microphone, so the orange microphone light goes out and other apps and Siri are no longer held up.
+Listening now starts again by itself when you come back from Settings or Help. The two finger double tap should work now; it was not reaching the app before.

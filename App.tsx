@@ -14,6 +14,8 @@ type Screen = 'main' | 'welcome' | 'help';
 export default function App() {
   // Null until it is known whether this is the first time.
   const [screen, setScreen] = useState<Screen | null>(null);
+  // Help replaces the main screen, so it remembers whether listening was on.
+  const [resumeListening, setResumeListening] = useState(false);
   useEffect(() => {
     AsyncStorage.getItem(WELCOMED_KEY)
       .then((welcomed) => setScreen(welcomed ? 'main' : 'welcome'))
@@ -32,7 +34,13 @@ export default function App() {
       ) : screen === 'help' ? (
         <HelpScreen onClose={() => setScreen('main')} />
       ) : (
-        <MainScreen onOpenHelp={() => setScreen('help')} />
+        <MainScreen
+          resumeListening={resumeListening}
+          onOpenHelp={(wasListening) => {
+            setResumeListening(wasListening);
+            setScreen('help');
+          }}
+        />
       )}
     </SafeAreaProvider>
   );

@@ -6,6 +6,7 @@ import * as Speech from 'expo-speech';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import Tune2MeAudioEngine from '../../modules/tune2me-audio-engine/src/Tune2MeAudioEngineModule';
 import { usePitchDetection } from '../../modules/tune2me-audio-engine/src/usePitchDetection';
+import MagicTapView from '../../modules/tune2me-audio-engine/src/MagicTapView';
 import { useAudioInputs } from '../../modules/tune2me-audio-engine/src/useAudioInputs';
 import { isInTune, phrase, readNote } from '../pitch/noteReading';
 import { useSpokenReadings } from '../pitch/useSpokenReadings';
@@ -30,9 +31,10 @@ const SPEAK_DELAY_MS = 600;
 const MODE_NAMES = { listen: 'Tune by listening', tones: 'Reference tones', guided: 'Tune to me' } as const;
 const HIT_SLOP = { top: 14, bottom: 14, left: 14, right: 14 };
 
-type Props = { onOpenHelp: () => void };
+// resumeListening: Help was opened while listening, so listening picks up again on return.
+type Props = { onOpenHelp: (wasListening: boolean) => void; resumeListening?: boolean };
 
-export default function MainScreen({ onOpenHelp }: Props) {
+export default function MainScreen({ onOpenHelp, resumeListening = false }: Props) {
   const settings = useSavedSettings();
   const { loaded, tuning, stepTuning, speakReadings, mode, stepMode, toneStyle, voice, speed, pan, tuningNotes, stepToneInstrument, toneLength, referenceA, keepInBackground } =
     settings;
@@ -102,6 +104,16 @@ export default function MainScreen({ onOpenHelp }: Props) {
     },
   );
 
+  // Coming back from Help, which replaced this whole screen.
+  const resumedFromHelp = useRef(false);
+  useEffect(() => {
+    if (!loaded || !resumeListening || resumedFromHelp.current) return;
+    resumedFromHelp.current = true;
+    start();
+  }, [loaded, resumeListening, start]);
+  // Settings stops listening while it is open, and starts it again on the way out.
+  const resumeAfterSettings = useRef(false);
+
   // Reference tones need an instrument with strings.
   useEffect(() => {
     if (loaded && mode !== 'listen' && tuning === null) stepTuning(1, true);
@@ -140,11 +152,13 @@ export default function MainScreen({ onOpenHelp }: Props) {
   };
 
   const openHelp = async () => {
+    const wasListening = mode === 'listen' && isListening;
     await stop();
-    onOpenHelp();
+    onOpenHelp(wasListening);
   };
 
   const openSettings = async () => {
+    resumeAfterSettings.current = mode === 'listen' && isListening;
     await stop();
     setIndicator('none');
     setShowSettings(true);
@@ -166,7 +180,13 @@ export default function MainScreen({ onOpenHelp }: Props) {
         settings={settings}
         inputName={activeInput?.name ?? 'Unknown'}
         onStepInput={stepInput}
-        onClose={() => setShowSettings(false)}
+        onClose={() => {
+          setShowSettings(false);
+          if (resumeAfterSettings.current) {
+            resumeAfterSettings.current = false;
+            start();
+          }
+        }}
       />
     );
   }
@@ -186,7 +206,8 @@ export default function MainScreen({ onOpenHelp }: Props) {
 
   return (
     // VoiceOver's two-finger double tap starts and stops listening, or stops the tone, from anywhere.
-    <View style={styles.screen} onMagicTap={magicTap} collapsable={false}>
+    // A native view catches it; React Native's own onMagicTap never arrives on iOS's new architecture.
+    <MagicTapView style={styles.screen} onMagicTap={magicTap}>
     <SafeAreaView style={[styles.screen, { backgroundColor: background }]} edges={['top', 'bottom']}>
       <StatusBar style="light" />
       <ScrollView contentContainerStyle={styles.container}>
@@ -313,7 +334,7 @@ export default function MainScreen({ onOpenHelp }: Props) {
         </Pressable>
       </ScrollView>
     </SafeAreaView>
-    </View>
+    </MagicTapView>
   );
 }
 
