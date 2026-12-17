@@ -51,6 +51,7 @@ export const HELP_SECTIONS: HelpSection[] = [
       'The Settings link is near the bottom of the main screen.',
       'Speak readings: turns spoken readings on or off.',
       'Voice and Speech speed: App voice is the usual choice, with its own speed. If the start of spoken notes gets cut off, try the other voice.',
+      'App voice uses the best voice downloaded on your device, so it may sound different from VoiceOver. To hear your VoiceOver voice, set Voice to VoiceOver. To get a better app voice, download an Enhanced or Premium voice in your device’s Accessibility settings, then close and reopen Tune2Me.',
       'Input: the phone microphone is used unless you pick something else. When you plug in a pickup, interface or headset microphone, the app offers to use it.',
       'Tone sound and Tone length: how reference tones sound and how long they last.',
       'Reference A: normally 440 hertz. Change it only if the people you play with tune to something else.',
