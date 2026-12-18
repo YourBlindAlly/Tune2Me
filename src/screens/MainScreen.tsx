@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, findNodeHandle, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, AppState, findNodeHandle, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Speech from 'expo-speech';
@@ -59,6 +59,23 @@ export default function MainScreen({ onOpenHelp, resumeListening = false }: Prop
     }, 400);
     return () => clearTimeout(timer);
   }, [loaded, screenKey]);
+  // Coming back from another app, iOS puts VoiceOver in the status bar, where the two finger
+  // double tap can't reach the app. Move it to the Mode control, as when the app opens.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const handle = modeControl.current ? findNodeHandle(modeControl.current) : null;
+        if (handle) AccessibilityInfo.setAccessibilityFocus(handle);
+      }, 600);
+    });
+    return () => {
+      clearTimeout(timer);
+      subscription.remove();
+    };
+  }, []);
   useEffect(() => {
     chooseBestVoice(Intl.DateTimeFormat().resolvedOptions().locale);
   }, []);

@@ -1,1 +1,1 @@
-The two finger double tap in Tune by listening now says "Listening on" or "Listening off".
+Coming back to the app from another app, VoiceOver should now land on Mode instead of the status bar, so the two finger double tap works straight away. The double tap also says "Listening on" or "Listening off".
