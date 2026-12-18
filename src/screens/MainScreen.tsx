@@ -145,8 +145,12 @@ export default function MainScreen({ onOpenHelp, resumeListening = false }: Prop
   // (not while Settings is open). It arrives from the native module; see installMagicTapHandler.
   const magicTap = () => {
     if (showSettings) return;
-    if (mode === 'listen') toggleListening();
-    else modeAction.current();
+    if (mode === 'listen') {
+      // Say what happened, since nothing else tells you the two finger double tap worked.
+      const turningOn = !isListening;
+      toggleListening();
+      announce(turningOn ? 'Listening on' : 'Listening off');
+    } else modeAction.current();
   };
   const magicTapRef = useRef(magicTap);
   magicTapRef.current = magicTap;

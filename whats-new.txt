@@ -1,1 +1,1 @@
-Another try at the swiping problem. Changing the mode or instrument now rebuilds the whole screen, the way Settings does, and puts VoiceOver back on the control you just used. When the app opens, VoiceOver should now start on Mode instead of the clock.
+The two finger double tap in Tune by listening now says "Listening on" or "Listening off".
