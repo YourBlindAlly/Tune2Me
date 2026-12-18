@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Ref, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Tune2MeAudioEngine, { PitchDetectedEvent } from '../../modules/tune2me-audio-engine/src/Tune2MeAudioEngineModule';
 import CycleControl from './CycleControl';
 import PentagonFrame from './PentagonFrame';
@@ -49,6 +49,8 @@ type Props = {
   registerAction: (toggle: () => void) => void;
   onIndicator: (indicator: Indicator) => void;
   onError: (message: string | null) => void;
+  /** Lets the screen move VoiceOver focus to the Tune to me control. */
+  focusRef?: Ref<View>;
 };
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -201,6 +203,7 @@ export default function TuneToMe(props: Props) {
   return (
     <>
       <Pressable
+        ref={props.focusRef}
         onPress={toggle}
         onAccessibilityAction={(event) => {
           const action = event.nativeEvent.actionName;

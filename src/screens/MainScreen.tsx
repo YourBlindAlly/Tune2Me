@@ -48,6 +48,8 @@ export default function MainScreen({ onOpenHelp, resumeListening = false }: Prop
   // opening, it goes to Mode so the first swipe is not stuck in the status bar.
   const modeControl = useRef<View>(null);
   const instrumentControl = useRef<View>(null);
+  // The on and off control of the current mode, when it has one.
+  const actionControl = useRef<View>(null);
   const focusAfterRebuild = useRef<'mode' | 'instrument'>('mode');
   const screenKey = `${mode}-${tuning?.id ?? ''}-${tuningNotes}`;
   useEffect(() => {
@@ -60,14 +62,16 @@ export default function MainScreen({ onOpenHelp, resumeListening = false }: Prop
     return () => clearTimeout(timer);
   }, [loaded, screenKey]);
   // Coming back from another app, iOS puts VoiceOver in the status bar, where the two finger
-  // double tap can't reach the app. Move it to the Mode control, as when the app opens.
+  // double tap can't reach the app. Move it to the on and off control, which reads out whether
+  // it is on; Reference tones has none, so it goes to Mode.
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const subscription = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
       clearTimeout(timer);
       timer = setTimeout(() => {
-        const handle = modeControl.current ? findNodeHandle(modeControl.current) : null;
+        const target = actionControl.current ?? modeControl.current;
+        const handle = target ? findNodeHandle(target) : null;
         if (handle) AccessibilityInfo.setAccessibilityFocus(handle);
       }, 600);
     });
@@ -302,6 +306,7 @@ export default function MainScreen({ onOpenHelp, resumeListening = false }: Prop
             {tuning && (
               <TuneToMe
                 key={tuning.id}
+                focusRef={actionControl}
                 tuning={tuning}
                 toneStyle={toneStyle}
                 keepInBackground={keepInBackground}
@@ -324,6 +329,7 @@ export default function MainScreen({ onOpenHelp, resumeListening = false }: Prop
         ) : (
           <>
         <Pressable
+          ref={actionControl}
           onPress={toggleListening}
           onAccessibilityAction={(event) => {
             const action = event.nativeEvent.actionName;

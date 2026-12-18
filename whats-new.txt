@@ -1,1 +1,1 @@
-Coming back to the app from another app, VoiceOver should now land on Mode instead of the status bar, so the two finger double tap works straight away. The double tap also says "Listening on" or "Listening off".
+Coming back to the app from another app, VoiceOver now lands on the Listening control (or Tune to me), so you hear whether it is on or off. Reference tones still lands on Mode.
