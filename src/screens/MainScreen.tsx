@@ -6,7 +6,7 @@ import * as Speech from 'expo-speech';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import Tune2MeAudioEngine from '../../modules/tune2me-audio-engine/src/Tune2MeAudioEngineModule';
 import { usePitchDetection } from '../../modules/tune2me-audio-engine/src/usePitchDetection';
-import MagicTapView from '../../modules/tune2me-audio-engine/src/MagicTapView';
+import { subscribeToMagicTap } from '../../modules/tune2me-audio-engine/src/pitchEventBus';
 import { useAudioInputs } from '../../modules/tune2me-audio-engine/src/useAudioInputs';
 import { isInTune, phrase, readNote } from '../pitch/noteReading';
 import { useSpokenReadings } from '../pitch/useSpokenReadings';
@@ -124,7 +124,16 @@ export default function MainScreen({ onOpenHelp, resumeListening = false }: Prop
   const setListening = (on: boolean) => {
     if (on !== isListening) toggleListening();
   };
-  const magicTap = () => (mode === 'listen' ? toggleListening() : modeAction.current());
+  // VoiceOver's two-finger double tap starts and stops listening, or stops the tone, from anywhere
+  // (not while Settings is open). It arrives from the native module; see installMagicTapHandler.
+  const magicTap = () => {
+    if (showSettings) return;
+    if (mode === 'listen') toggleListening();
+    else modeAction.current();
+  };
+  const magicTapRef = useRef(magicTap);
+  magicTapRef.current = magicTap;
+  useEffect(() => subscribeToMagicTap(() => magicTapRef.current()), []);
 
   const changeMode = async (step: number) => {
     if (mode === 'listen' && isListening) await stop();
@@ -205,9 +214,7 @@ export default function MainScreen({ onOpenHelp, resumeListening = false }: Prop
   );
 
   return (
-    // VoiceOver's two-finger double tap starts and stops listening, or stops the tone, from anywhere.
-    // A native view catches it; React Native's own onMagicTap never arrives on iOS's new architecture.
-    <MagicTapView style={styles.screen} onMagicTap={magicTap}>
+    <View style={styles.screen} collapsable={false}>
     <SafeAreaView style={[styles.screen, { backgroundColor: background }]} edges={['top', 'bottom']}>
       <StatusBar style="light" />
       <ScrollView contentContainerStyle={styles.container}>
@@ -334,7 +341,7 @@ export default function MainScreen({ onOpenHelp, resumeListening = false }: Prop
         </Pressable>
       </ScrollView>
     </SafeAreaView>
-    </MagicTapView>
+    </View>
   );
 }
 

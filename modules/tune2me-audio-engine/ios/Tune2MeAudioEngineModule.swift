@@ -1,5 +1,6 @@
 import ExpoModulesCore
 import AVFoundation
+import UIKit
 
 // Owns the whole AVAudioEngine graph, both the input tap (pitch detection) and
 // the tone synthesis, rather than two engines sharing one AVAudioSession.
@@ -42,14 +43,10 @@ public class Tune2MeAudioEngineModule: Module {
     public func definition() -> ModuleDefinition {
         Name("Tune2MeAudioEngine")
 
-        Events("onPitchDetected", "onInputRouteChanged", "onListeningFailed")
-
-        // Wraps a screen to receive VoiceOver's two-finger double tap.
-        View(MagicTapView.self) {
-            Events("onMagicTap")
-        }
+        Events("onPitchDetected", "onInputRouteChanged", "onListeningFailed", "onMagicTap")
 
         OnCreate {
+            self.installMagicTapHandler()
             self.routeObserver = NotificationCenter.default.addObserver(
                 forName: AVAudioSession.routeChangeNotification,
                 object: nil,
@@ -137,6 +134,29 @@ public class Tune2MeAudioEngineModule: Module {
             }
             self.stopListening()
             self.teardownEngineIfIdle()
+        }
+    }
+
+    // MARK: - Two-finger double tap (VoiceOver's Magic Tap)
+
+    // React Native's own onMagicTap never reaches the app on the new
+    // architecture, and a native wrapper view around the screen upset
+    // VoiceOver's swipe order. iOS offers the gesture up the responder chain
+    // and finally to the app delegate, so it is caught there instead, with
+    // nothing added to the screen.
+    private static weak var magicTapModule: Tune2MeAudioEngineModule?
+
+    private func installMagicTapHandler() {
+        Tune2MeAudioEngineModule.magicTapModule = self
+        DispatchQueue.main.async {
+            guard let delegate = UIApplication.shared.delegate else { return }
+            let handler: @convention(block) (AnyObject) -> Bool = { _ in
+                guard let module = Tune2MeAudioEngineModule.magicTapModule else { return false }
+                module.sendEvent("onMagicTap", [:])
+                return true
+            }
+            let implementation = imp_implementationWithBlock(unsafeBitCast(handler, to: AnyObject.self))
+            _ = class_replaceMethod(object_getClass(delegate), Selector(("accessibilityPerformMagicTap")), implementation, "B@:")
         }
     }
 

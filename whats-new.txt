@@ -1,1 +1,1 @@
-Listening now starts again by itself when you come back from Settings or Help. The two finger double tap should work now; it was not reaching the app before.
+Fixed the swiping order on the main screen that build 43 broke. The two finger double tap is now caught a different way; tell me if it works.

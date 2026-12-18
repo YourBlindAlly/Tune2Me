@@ -29,6 +29,7 @@ const pitchBus = createEventBus<PitchDetectedEvent>();
 const routeBus = createEventBus<InputRouteChangedEvent>();
 
 const failureBus = createEventBus<ListeningFailedEvent>();
+const magicTapBus = createEventBus<void>();
 
 let nativeListenersAttached = false;
 
@@ -38,6 +39,7 @@ function ensureNativeListenersAttached(): void {
   Tune2MeAudioEngine.addListener('onPitchDetected', (event) => pitchBus.emit(event));
   Tune2MeAudioEngine.addListener('onInputRouteChanged', (event) => routeBus.emit(event));
   Tune2MeAudioEngine.addListener('onListeningFailed', (event) => failureBus.emit(event));
+  Tune2MeAudioEngine.addListener('onMagicTap', () => magicTapBus.emit());
 }
 
 export function subscribeToPitch(listener: Listener<PitchDetectedEvent>): () => void {
@@ -53,4 +55,9 @@ export function subscribeToRouteChange(listener: Listener<InputRouteChangedEvent
 export function subscribeToListeningFailure(listener: Listener<ListeningFailedEvent>): () => void {
   ensureNativeListenersAttached();
   return failureBus.subscribe(listener);
+}
+
+export function subscribeToMagicTap(listener: () => void): () => void {
+  ensureNativeListenersAttached();
+  return magicTapBus.subscribe(listener);
 }

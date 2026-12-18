@@ -27,6 +27,8 @@ export type Tune2MeAudioEngineEvents = {
   onListeningFailed: (event: ListeningFailedEvent) => void;
   onPitchDetected: (event: PitchDetectedEvent) => void;
   onInputRouteChanged: (event: InputRouteChangedEvent) => void;
+  /** VoiceOver's two-finger double tap, from anywhere in the app. */
+  onMagicTap: () => void;
 };
 
 declare class Tune2MeAudioEngineModule extends NativeModule<Tune2MeAudioEngineEvents> {
