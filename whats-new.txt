@@ -1,1 +1,1 @@
-Trying to fix the swiping problem: when you change mode or instrument, VoiceOver should now start fresh on the new screen. Tell me if swiping from string to string works.
+Another try at the swiping problem: after you change mode or instrument, the app now tells VoiceOver to rebuild its list. Tell me if swiping from string to string works without touching the screen.

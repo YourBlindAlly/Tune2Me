@@ -34,6 +34,8 @@ export type Tune2MeAudioEngineEvents = {
 declare class Tune2MeAudioEngineModule extends NativeModule<Tune2MeAudioEngineEvents> {
   startListening(): Promise<void>;
   stopListening(): Promise<void>;
+  /** Asks VoiceOver to rebuild its list of swipe stops, keeping focus where it is. */
+  refreshAccessibility(): void;
   listInputs(): Promise<AudioInput[]>;
   /** null selects the built-in mic. */
   setInput(uid: string | null): Promise<void>;

@@ -99,6 +99,15 @@ public class Tune2MeAudioEngineModule: Module {
             self.speaker.speak(text: text, voice: voice, rate: rate, pan: self.pan, engine: self.engine, promise: promise)
         }.runOnQueue(.main)
 
+        // Tells VoiceOver the screen layout changed so it rebuilds its list of things to swipe
+        // through. The focused item is passed back so focus stays where it is.
+        Function("refreshAccessibility") {
+            DispatchQueue.main.async {
+                let focused = UIAccessibility.focusedElement(using: .notificationVoiceOver)
+                UIAccessibility.post(notification: .layoutChanged, argument: focused)
+            }
+        }
+
         Function("setPan") { (pan: Double) in
             self.pan = Float(min(max(pan, -1), 1))
         }

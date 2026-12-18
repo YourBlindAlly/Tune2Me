@@ -42,6 +42,13 @@ export default function MainScreen({ onOpenHelp, resumeListening = false }: Prop
   // Set while rendering, so every frequency worked out below already uses it.
   setReferenceA(referenceA);
   useEffect(() => configureSpeech({ voice, speed, pan }), [voice, speed, pan]);
+  // After the mode or instrument changes, ask VoiceOver to rebuild its list of swipe stops;
+  // otherwise it can keep the old list until the screen is touched.
+  useEffect(() => {
+    if (!loaded) return;
+    const timers = [100, 500].map((ms) => setTimeout(() => Tune2MeAudioEngine.refreshAccessibility(), ms));
+    return () => timers.forEach(clearTimeout);
+  }, [loaded, mode, tuning?.id, tuningNotes]);
   useEffect(() => {
     chooseBestVoice(Intl.DateTimeFormat().resolvedOptions().locale);
   }, []);
