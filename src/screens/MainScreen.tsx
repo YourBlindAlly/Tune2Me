@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Speech from 'expo-speech';
@@ -42,13 +42,23 @@ export default function MainScreen({ onOpenHelp, resumeListening = false }: Prop
   // Set while rendering, so every frequency worked out below already uses it.
   setReferenceA(referenceA);
   useEffect(() => configureSpeech({ voice, speed, pan }), [voice, speed, pan]);
-  // After the mode or instrument changes, ask VoiceOver to rebuild its list of swipe stops;
-  // otherwise it can keep the old list until the screen is touched.
+  // Changing the mode or instrument rebuilds the whole screen (see the key on the root view), as
+  // opening Settings does, because VoiceOver keeps a stale list of swipe stops otherwise. The
+  // rebuild drops VoiceOver's focus, so it goes back to the control that was just used; on
+  // opening, it goes to Mode so the first swipe is not stuck in the status bar.
+  const modeControl = useRef<View>(null);
+  const instrumentControl = useRef<View>(null);
+  const focusAfterRebuild = useRef<'mode' | 'instrument'>('mode');
+  const screenKey = `${mode}-${tuning?.id ?? ''}-${tuningNotes}`;
   useEffect(() => {
     if (!loaded) return;
-    const timers = [100, 500].map((ms) => setTimeout(() => Tune2MeAudioEngine.refreshAccessibility(), ms));
-    return () => timers.forEach(clearTimeout);
-  }, [loaded, mode, tuning?.id, tuningNotes]);
+    const timer = setTimeout(() => {
+      const target = focusAfterRebuild.current === 'instrument' ? instrumentControl.current : modeControl.current;
+      const handle = target ? findNodeHandle(target) : null;
+      if (handle) AccessibilityInfo.setAccessibilityFocus(handle);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [loaded, screenKey]);
   useEffect(() => {
     chooseBestVoice(Intl.DateTimeFormat().resolvedOptions().locale);
   }, []);
@@ -146,6 +156,7 @@ export default function MainScreen({ onOpenHelp, resumeListening = false }: Prop
     if (mode === 'listen' && isListening) await stop();
     setIndicator('none');
     setToneError(null);
+    focusAfterRebuild.current = 'mode';
     stepMode(step);
   };
 
@@ -221,17 +232,22 @@ export default function MainScreen({ onOpenHelp, resumeListening = false }: Prop
   );
 
   return (
-    <View style={styles.screen} collapsable={false}>
+    <View key={screenKey} style={styles.screen} collapsable={false}>
     <SafeAreaView style={[styles.screen, { backgroundColor: background }]} edges={['top', 'bottom']}>
       <StatusBar style="light" />
       <ScrollView contentContainerStyle={styles.container}>
         <MeanderBorder />
         {inputOffer}
-        <CycleControl label="Mode" value={MODE_NAMES[mode]} onStep={changeMode} />
+        <CycleControl label="Mode" value={MODE_NAMES[mode]} onStep={changeMode} focusRef={modeControl} />
         <CycleControl
+          focusRef={instrumentControl}
           label="Instrument"
           value={isTones && tuningNotes ? 'Tuning notes' : (tuning?.name ?? 'Chromatic')}
-          onStep={(step) => (isTones ? stepToneInstrument(step) : stepTuning(step, mode !== 'listen'))}
+          onStep={(step) => {
+            focusAfterRebuild.current = 'instrument';
+            if (isTones) stepToneInstrument(step);
+            else stepTuning(step, mode !== 'listen');
+          }}
         />
 
         {/* Each mode gets its own fresh group, so VoiceOver rebuilds its list when the mode changes. */}

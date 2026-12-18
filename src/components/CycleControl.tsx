@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Ref } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import PentagonFrame from './PentagonFrame';
 import { MAX_FONT_SCALE, colors, fonts } from '../theme/theme';
 
@@ -10,12 +11,15 @@ type Props = {
   /** What a tap does, when it isn't simply the same as swiping up. */
   onTap?: () => void;
   hint?: string;
+  /** Lets the screen move VoiceOver focus to this control. */
+  focusRef?: Ref<View>;
 };
 
 // A setting changed by swiping up or down with VoiceOver, or by tapping. See AGENTS.md on why this is an "adjustable" control.
-export default function CycleControl({ label, value, onStep, onTap, hint = 'Swipe up or down to change' }: Props) {
+export default function CycleControl({ label, value, onStep, onTap, hint = 'Swipe up or down to change', focusRef }: Props) {
   return (
     <Pressable
+      ref={focusRef}
       onPress={onTap ?? (() => onStep(1))}
       accessibilityRole="adjustable"
       accessibilityLabel={label}
