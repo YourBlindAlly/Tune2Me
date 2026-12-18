@@ -227,13 +227,15 @@ export default function MainScreen({ onOpenHelp, resumeListening = false }: Prop
           onStep={(step) => (isTones ? stepToneInstrument(step) : stepTuning(step, mode !== 'listen'))}
         />
 
+        {/* Each mode gets its own fresh group, so VoiceOver rebuilds its list when the mode changes. */}
+        <View key={mode} collapsable={false}>
         {isTones ? (
           <>
             <MeanderBorder />
             {tuning && (
               <ReferenceTones
                 // A new reference pitch starts fresh, so no tone is left at the old one.
-                key={referenceA}
+                key={`${referenceA}-${tuning.id}-${tuningNotes}`}
                 tuning={tuning}
                 showTuningNotes={tuningNotes}
                 toneStyle={toneStyle}
@@ -255,6 +257,7 @@ export default function MainScreen({ onOpenHelp, resumeListening = false }: Prop
             <MeanderBorder />
             {tuning && (
               <TuneToMe
+                key={tuning.id}
                 tuning={tuning}
                 toneStyle={toneStyle}
                 keepInBackground={keepInBackground}
@@ -330,6 +333,7 @@ export default function MainScreen({ onOpenHelp, resumeListening = false }: Prop
 
           </>
         )}
+        </View>
 
         <View style={styles.spacer} />
         <MeanderBorder />

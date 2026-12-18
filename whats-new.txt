@@ -1,1 +1,1 @@
-Fixed the swiping order on the main screen that build 43 broke. The two finger double tap is now caught a different way; tell me if it works.
+Trying to fix the swiping problem: when you change mode or instrument, VoiceOver should now start fresh on the new screen. Tell me if swiping from string to string works.
