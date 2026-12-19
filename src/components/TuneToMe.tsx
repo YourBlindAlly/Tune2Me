@@ -5,7 +5,7 @@ import CycleControl from './CycleControl';
 import PentagonFrame from './PentagonFrame';
 import RegularPentagon from './RegularPentagon';
 import { announce, holdQuiet } from '../pitch/announcer';
-import { IN_TUNE_CENTS } from '../pitch/noteReading';
+import { IN_TUNE_CENTS, spokenName } from '../pitch/noteReading';
 import { GuideStep, cents, createHoldDetector, guideSteps } from '../guided/guidedSteps';
 import { TONE_SECONDS, ToneStyleId } from '../tones/toneStyles';
 import { MAX_FONT_SCALE, colors, fonts } from '../theme/theme';
@@ -126,7 +126,7 @@ export default function TuneToMe(props: Props) {
         setStepIndex(index);
         if (announceFirst || index !== from) {
           setPhase('announcing');
-          announce(step.label);
+          announce(spokenName(step.label));
           await wait(ANNOUNCE_MS);
         }
         let matched = false;

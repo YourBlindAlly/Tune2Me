@@ -1,1 +1,1 @@
-Tune to me: the in-tune sound is now a short, high ping, two octaves above the note, so it cannot be mistaken for the tone. Reference tones also has swipe up to play and swipe down to stop, and a 15 second tone length.
+Tune to me now says A, B, C, D, E, F and G the way they sound, so VoiceOver no longer says "cap A". The in-tune sound is a short high ping two octaves above the note. Reference tones also has swipe up to play and swipe down to stop, and a 15 second tone length.

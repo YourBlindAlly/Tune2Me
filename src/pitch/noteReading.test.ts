@@ -1,5 +1,5 @@
 import { TUNINGS, setReferenceA } from '../tunings/tunings';
-import { phrase as say, readNote } from './noteReading';
+import { phrase as say, readNote, spokenName } from './noteReading';
 
 const byId = (id: string) => TUNINGS.find((tuning) => tuning.id === id)!;
 const guitar = byId('guitar-standard');
@@ -56,4 +56,15 @@ test('vihuela strings, with its high A, D and G', () => {
   expect([220, 293.66, 392, 246.94, 329.63].map((hz) => phrase(readNote(hz, vihuela)))).toEqual(
     ['A', 'D', 'G', 'B', 'E'].map((note) => `${note}, in tune`),
   );
+});
+
+describe('spokenName', () => {
+  it('spells a lone letter as it sounds, so VoiceOver does not say cap', () => {
+    expect(spokenName('A')).toBe('Ay');
+    expect(spokenName('G')).toBe('Jee');
+  });
+  it('leaves longer names alone', () => {
+    expect(spokenName('Low E')).toBe('Low E');
+    expect(spokenName('A sharp')).toBe('A sharp');
+  });
 });

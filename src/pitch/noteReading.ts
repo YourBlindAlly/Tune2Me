@@ -57,6 +57,15 @@ export function readNote(frequencyHz: number, tuning: Tuning | null): NoteReadin
   return { note: stringName(target, tuning.notes), cents: Math.round(off) };
 }
 
+// VoiceOver says "cap A" for a lone capital letter, so a name that is just one
+// letter is spelled as it sounds. Longer names ("Low E", "A sharp") are fine.
+const LETTER_SOUNDS: Record<string, string> = { A: 'Ay', B: 'Bee', C: 'See', D: 'Dee', E: 'Ee', F: 'Eff', G: 'Jee' };
+
+/** A note name as it should be spoken. */
+export function spokenName(name: string): string {
+  return LETTER_SOUNDS[name] ?? name;
+}
+
 export function isInTune(reading: NoteReading): boolean {
   return Math.abs(reading.cents) <= IN_TUNE_CENTS;
 }
