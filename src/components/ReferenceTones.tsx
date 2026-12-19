@@ -107,16 +107,17 @@ export default function ReferenceTones({ tuning, showTuningNotes, toneStyle, hel
     <View style={styles.list}>
       {buttons(tuning, showTuningNotes).map(({ midi, title, small, spoken, detail, players }, index) => {
         const isPlaying = playing === midi;
-        const action = isPlaying ? 'Double tap to stop' : 'Double tap to hear it';
+        // Nothing here changes while a tone plays (no "selected", no "Playing"
+        // value, a fixed hint), so VoiceOver stays quiet and the tone is all
+        // you hear. The orange fill and the words on screen still change.
+        const action = 'Double tap to hear it. Double tap again to stop';
         return (
           <Pressable
             key={`${midi}-${index}`}
             onPress={() => toggle(midi)}
             accessibilityRole="button"
             accessibilityLabel={spoken}
-            accessibilityValue={isPlaying ? { text: 'Playing' } : undefined}
             accessibilityHint={players ? `${players} ${action}` : action}
-            accessibilityState={{ selected: isPlaying }}
             hitSlop={HIT_SLOP}
           >
             <PentagonFrame fill={isPlaying ? colors.burntOrange : colors.teal} stroke={colors.cream} style={styles.frame}>

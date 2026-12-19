@@ -1,1 +1,1 @@
-Coming back to the app from another app, VoiceOver now lands on the Listening control (or Tune to me), so you hear whether it is on or off. Reference tones still lands on Mode.
+In Reference tones, tapping a note no longer makes VoiceOver say "selected" or "playing". You hear only the tone. The button still turns orange on screen while it plays.
