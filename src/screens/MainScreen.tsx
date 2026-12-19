@@ -300,6 +300,7 @@ export default function MainScreen({ onOpenHelp, resumeListening = false }: Prop
           value={isTones && tuningNotes ? 'Tuning notes' : (tuning?.name ?? 'Chromatic')}
           onStep={(step) => {
             focusAfterRebuild.current = 'instrument';
+            smallBump();
             if (isTones) stepToneInstrument(step);
             else stepTuning(step, mode !== 'listen');
           }}
