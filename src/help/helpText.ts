@@ -56,6 +56,7 @@ export const HELP_SECTIONS: HelpSection[] = [
       'Input: the phone microphone is used unless you pick something else. When you plug in a pickup, interface or headset microphone, the app offers to use it.',
       'Tone sound and Tone length: how reference tones sound and how long they last.',
       'Reference A: normally 440 hertz. Change it only if the people you play with tune to something else.',
+      'Haptics: normally on. A big bump when a string comes into tune, and a small bump when you start listening, start Tune to me, start a tone or change mode. Turn it off here if you don’t want them.',
       'Keep going in background: normally off, so listening and tones stop when you leave the app or lock the screen. Listening picks up again when you come back.',
     ],
   },

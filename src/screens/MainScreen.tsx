@@ -8,7 +8,7 @@ import Tune2MeAudioEngine from '../../modules/tune2me-audio-engine/src/Tune2MeAu
 import { usePitchDetection } from '../../modules/tune2me-audio-engine/src/usePitchDetection';
 import { subscribeToMagicTap } from '../../modules/tune2me-audio-engine/src/pitchEventBus';
 import { useAudioInputs } from '../../modules/tune2me-audio-engine/src/useAudioInputs';
-import { bigBump, smallBump } from '../haptics/haptics';
+import { bigBump, setHapticsEnabled, smallBump } from '../haptics/haptics';
 import { isInTune, phrase, readNote } from '../pitch/noteReading';
 import { useSpokenReadings } from '../pitch/useSpokenReadings';
 import { announce, chooseBestVoice, configureSpeech, usesAppVoice } from '../pitch/announcer';
@@ -42,6 +42,7 @@ export default function MainScreen({ onOpenHelp, resumeListening = false }: Prop
   const [showSettings, setShowSettings] = useState(false);
   // Set while rendering, so every frequency worked out below already uses it.
   setReferenceA(referenceA);
+  setHapticsEnabled(settings.haptics);
   useEffect(() => configureSpeech({ voice, speed, pan }), [voice, speed, pan]);
   // Changing the mode or instrument rebuilds the whole screen (see the key on the root view), as
   // opening Settings does, because VoiceOver keeps a stale list of swipe stops otherwise. The

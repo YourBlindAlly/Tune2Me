@@ -20,6 +20,7 @@ const TUNING_NOTES_KEY = 'tune2me.tuningNotes';
 const LENGTH_KEY = 'tune2me.toneLength';
 const REFERENCE_KEY = 'tune2me.referenceA';
 const BACKGROUND_KEY = 'tune2me.keepInBackground';
+const HAPTICS_KEY = 'tune2me.haptics';
 const PAN_KEY = 'tune2me.pan';
 const CHROMATIC_ID = 'chromatic';
 
@@ -45,6 +46,7 @@ export function useSavedSettings() {
   const [speakReadings, setSpeakReadings] = useState(true);
   const [mode, setMode] = useState<Mode>('listen');
   const [keepInBackground, setKeep] = useState(false);
+  const [haptics, setHaptics] = useState(true);
   const [toneStyle, setToneStyle] = useState<ToneStyleId>('warm');
   const [voice, setVoice] = useState<VoiceChoice>('app');
   const [speed, setSpeed] = useState<SpeedChoice>('normal');
@@ -64,8 +66,10 @@ export function useSavedSettings() {
       AsyncStorage.getItem(REFERENCE_KEY),
       AsyncStorage.getItem(BACKGROUND_KEY),
       AsyncStorage.getItem(PAN_KEY),
+      AsyncStorage.getItem(HAPTICS_KEY),
     ])
-      .then(([tuningId, speak, savedMode, savedToneStyle, savedVoice, savedSpeed, savedNotes, savedLength, savedReference, savedKeep, savedPan]) => {
+      .then(([tuningId, speak, savedMode, savedToneStyle, savedVoice, savedSpeed, savedNotes, savedLength, savedReference, savedKeep, savedPan, savedHaptics]) => {
+        setHaptics(savedHaptics !== 'off');
         setKeep(savedKeep === 'on');
         setPan(savedPan === 'left' || savedPan === 'right' ? savedPan : 'center');
         setTuningNotes(savedNotes === 'on');
@@ -141,6 +145,11 @@ export function useSavedSettings() {
     AsyncStorage.setItem(BACKGROUND_KEY, on ? 'on' : 'off').catch(() => {});
   }, []);
 
+  const setHapticsOn = useCallback((on: boolean) => {
+    setHaptics(on);
+    AsyncStorage.setItem(HAPTICS_KEY, on ? 'on' : 'off').catch(() => {});
+  }, []);
+
   const stepMode = useCallback((step: number) => {
     setMode((current) => {
       const next = nextChoice(MODES, current, step);
@@ -187,6 +196,8 @@ export function useSavedSettings() {
     setSpeaking,
     keepInBackground,
     setKeepInBackground,
+    haptics,
+    setHapticsOn,
     mode,
     stepMode,
     toneStyle,

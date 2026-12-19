@@ -20,7 +20,7 @@ type Props = {
 // Things set once and left alone.
 export default function SettingsScreen({ settings, inputName, onStepInput, onClose }: Props) {
   const { speakReadings, setSpeaking, voice, stepVoice, speed, stepSpeed, toneStyle, stepToneStyle } = settings;
-  const { toneLength, setLength, referenceA, stepReferenceA, keepInBackground, setKeepInBackground } = settings;
+  const { toneLength, setLength, referenceA, stepReferenceA, keepInBackground, setKeepInBackground, haptics, setHapticsOn } = settings;
   const { pan, stepPan } = settings;
   return (
     // VoiceOver's two-finger scrub goes back.
@@ -80,6 +80,13 @@ export default function SettingsScreen({ settings, inputName, onStepInput, onClo
             hint="Swipe up for on, down for off"
             onStep={(step) => setKeepInBackground(step > 0)}
             onTap={() => setKeepInBackground(!keepInBackground)}
+          />
+          <CycleControl
+            label="Haptics"
+            value={haptics ? 'On' : 'Off'}
+            hint="Swipe up for on, down for off"
+            onStep={(step) => setHapticsOn(step > 0)}
+            onTap={() => setHapticsOn(!haptics)}
           />
           <Text style={styles.version} maxFontSizeMultiplier={MAX_FONT_SCALE}>
             Version {Application.nativeApplicationVersion}, build {Application.nativeBuildVersion}
