@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import Tune2MeAudioEngine from '../../modules/tune2me-audio-engine/src/Tune2MeAudioEngineModule';
+import { smallBump } from '../haptics/haptics';
 import PentagonFrame from './PentagonFrame';
 import { stringName, noteName } from '../pitch/noteReading';
 import { TONE_LENGTH_SECONDS, ToneLength, ToneStyleId } from '../tones/toneStyles';
@@ -93,6 +94,7 @@ export default function ReferenceTones({ tuning, showTuningNotes, toneStyle, ton
     try {
       await Tune2MeAudioEngine.playTone(midiToHz(midi), seconds, style);
       onError(null);
+      smallBump();
       setPlaying(midi);
       timer.current = setTimeout(() => {
         timer.current = null;

@@ -178,6 +178,8 @@ public class Tune2MeAudioEngineModule: Module {
             mode: .default,
             options: [.mixWithOthers, .allowBluetoothA2DP, .defaultToSpeaker]
         )
+        // iOS turns haptics off while the microphone is in use unless the app asks for them.
+        try? session.setAllowHapticsAndSystemSoundsDuringRecording(true)
         try session.setActive(true)
         if needsRecording {
             try applyPreferredInput(session: session)
@@ -216,6 +218,7 @@ public class Tune2MeAudioEngineModule: Module {
                 recordingCapable = false
             }
             try session.setCategory(.playAndRecord, mode: .default, options: [.mixWithOthers, .allowBluetoothA2DP, .defaultToSpeaker])
+            try? session.setAllowHapticsAndSystemSoundsDuringRecording(true)
         }
         let inputs = session.availableInputs ?? []
         let target = targetInput(in: inputs)

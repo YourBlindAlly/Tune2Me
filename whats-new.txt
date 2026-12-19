@@ -1,1 +1,1 @@
-Tune to me now says A, B, C, D, E, F and G the way they sound, so VoiceOver no longer says "cap A". The in-tune sound is a short high ping two octaves above the note. Reference tones also has swipe up to play and swipe down to stop, and a 15 second tone length.
+Haptics: a big bump when a string comes into tune (Listening and Tune to me), and a small bump when you start listening, start Tune to me, start a tone, or change mode. Coming back from Settings now lands VoiceOver on the Listening control (or Tune to me) so you hear whether it is on.

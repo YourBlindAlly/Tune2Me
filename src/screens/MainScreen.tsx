@@ -8,6 +8,7 @@ import Tune2MeAudioEngine from '../../modules/tune2me-audio-engine/src/Tune2MeAu
 import { usePitchDetection } from '../../modules/tune2me-audio-engine/src/usePitchDetection';
 import { subscribeToMagicTap } from '../../modules/tune2me-audio-engine/src/pitchEventBus';
 import { useAudioInputs } from '../../modules/tune2me-audio-engine/src/useAudioInputs';
+import { bigBump, smallBump } from '../haptics/haptics';
 import { isInTune, phrase, readNote } from '../pitch/noteReading';
 import { useSpokenReadings } from '../pitch/useSpokenReadings';
 import { announce, chooseBestVoice, configureSpeech, usesAppVoice } from '../pitch/announcer';
@@ -80,6 +81,18 @@ export default function MainScreen({ onOpenHelp, resumeListening = false }: Prop
       subscription.remove();
     };
   }, []);
+  // Coming back from Settings, VoiceOver is left with nothing to speak, so it goes to the on and
+  // off control, which reads out whether it is on.
+  const [settingsClosed, setSettingsClosed] = useState(0);
+  useEffect(() => {
+    if (settingsClosed === 0) return;
+    const timer = setTimeout(() => {
+      const target = actionControl.current ?? modeControl.current;
+      const handle = target ? findNodeHandle(target) : null;
+      if (handle) AccessibilityInfo.setAccessibilityFocus(handle);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [settingsClosed]);
   useEffect(() => {
     chooseBestVoice(Intl.DateTimeFormat().resolvedOptions().locale);
   }, []);
@@ -115,6 +128,20 @@ export default function MainScreen({ onOpenHelp, resumeListening = false }: Prop
     const timer = setTimeout(() => setIsFresh(false), INDICATOR_HOLD_MS);
     return () => clearTimeout(timer);
   }, [latestPitch]);
+
+  // One big bump each time a string comes into tune, not a buzz for as long as it stays there.
+  const inTuneNow = mode === 'listen' && reading !== null && isFresh && isInTune(reading);
+  const wasInTune = useRef(false);
+  useEffect(() => {
+    if (inTuneNow && !wasInTune.current) bigBump();
+    wasInTune.current = inTuneNow;
+  }, [inTuneNow]);
+  // A small bump when listening starts, which the two finger double tap otherwise only says aloud.
+  const wasListening = useRef(isListening);
+  useEffect(() => {
+    if (isListening && !wasListening.current) smallBump();
+    wasListening.current = isListening;
+  }, [isListening]);
 
   // Both hands are on the instrument, so don't let the phone lock mid-tune.
   useEffect(() => {
@@ -178,6 +205,7 @@ export default function MainScreen({ onOpenHelp, resumeListening = false }: Prop
   useEffect(() => subscribeToMagicTap(() => magicTapRef.current()), []);
 
   const changeMode = async (step: number) => {
+    smallBump();
     if (mode === 'listen' && isListening) await stop();
     setIndicator('none');
     setToneError(null);
@@ -232,12 +260,13 @@ export default function MainScreen({ onOpenHelp, resumeListening = false }: Prop
         settings={settings}
         inputName={activeInput?.name ?? 'Unknown'}
         onStepInput={stepInput}
-        onClose={() => {
+        onClose={async () => {
           setShowSettings(false);
           if (resumeAfterSettings.current) {
             resumeAfterSettings.current = false;
-            start();
+            await start();
           }
+          setSettingsClosed((count) => count + 1);
         }}
       />
     );

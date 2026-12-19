@@ -5,6 +5,7 @@ import CycleControl from './CycleControl';
 import PentagonFrame from './PentagonFrame';
 import RegularPentagon from './RegularPentagon';
 import { announce, holdQuiet } from '../pitch/announcer';
+import { bigBump, smallBump } from '../haptics/haptics';
 import { IN_TUNE_CENTS, spokenName } from '../pitch/noteReading';
 import { GuideStep, cents, createHoldDetector, guideSteps } from '../guided/guidedSteps';
 import { TONE_SECONDS, ToneStyleId } from '../tones/toneStyles';
@@ -117,6 +118,7 @@ export default function TuneToMe(props: Props) {
     const alive = () => token === run.current;
     waiter.current?.finish(false);
     setRunning(true);
+    smallBump();
     onError(null);
     try {
       if (!isListeningRef.current) await startListening();
@@ -141,6 +143,7 @@ export default function TuneToMe(props: Props) {
         }
         if (!alive()) return;
         setPhase('confirmed');
+        bigBump();
         const noteHz = midiToHz(step.midis[0]);
         const pingHz = noteHz * 4 > PING_MAX_HZ ? noteHz * 2 : noteHz * 4;
         holdQuiet(CONFIRM_SECONDS * 1000 + TONE_TAIL_MS);
