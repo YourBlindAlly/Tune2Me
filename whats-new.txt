@@ -1,1 +1,1 @@
-New Haptics setting (On or Off) in Settings. Haptics: a big bump when a string comes into tune, and a small bump when you start listening, start Tune to me, start a tone, or change mode. Coming back from Settings lands VoiceOver on the Listening control.
+New Haptics setting (On or Off) in Settings. Haptics: a big bump when a string comes into tune, and a small bump when you start listening, start Tune to me, start a tone, change mode or change instrument. Coming back from Settings lands VoiceOver on the Listening control.
