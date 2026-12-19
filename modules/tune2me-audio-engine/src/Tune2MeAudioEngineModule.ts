@@ -39,7 +39,7 @@ declare class Tune2MeAudioEngineModule extends NativeModule<Tune2MeAudioEngineEv
   setInput(uid: string | null): Promise<void>;
   /** Only pitches between these are reported. */
   setPitchRange(minHz: number, maxHz: number): void;
-  /** timbre: "warm", "pure" or "plucked". */
+  /** timbre: "warm", "pure", "plucked" or "ping". */
   playTone(frequencyHz: number, durationSeconds: number, timbre: string): Promise<void>;
   stopTone(): void;
   /** -1 left, 0 centre, 1 right. Applies to tones and panned speech. */

@@ -1,1 +1,1 @@
-Reference tones: swipe up on a note to play it and down to stop it (double tap still works). VoiceOver stays quiet, so you hear only the tone. Settings has a new Tone length choice of 15 seconds, between 8 seconds and Until stopped.
+Tune to me: the in-tune sound is now a short, high ping, two octaves above the note, so it cannot be mistaken for the tone. Reference tones also has swipe up to play and swipe down to stop, and a 15 second tone length.

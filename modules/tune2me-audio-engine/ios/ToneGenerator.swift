@@ -13,6 +13,9 @@ enum ToneTimbre: String {
     case pure
     /// Bright to start and dying away like a string, higher overtones first.
     case plucked
+    /// A short, bright ping that dies away in a fraction of a second. Used to
+    /// say a string is in tune, so it must not sound like the note itself.
+    case ping
 
     /// (harmonic multiple, relative amplitude), fundamental first.
     var harmonics: [(multiple: Double, amplitude: Double)] {
@@ -20,6 +23,7 @@ enum ToneTimbre: String {
         case .warm: return [(1, 1.0), (2, 0.5), (3, 0.25), (4, 0.1)]
         case .pure: return [(1, 1.0)]
         case .plucked: return [(1, 1.0), (2, 0.6), (3, 0.35), (4, 0.2), (5, 0.1)]
+        case .ping: return [(1, 1.0), (2, 0.45), (3, 0.2)]
         }
     }
 
@@ -34,13 +38,21 @@ enum ToneTimbre: String {
     }
 
     var attackSeconds: Double {
-        self == .plucked ? 0.004 : 0.02
+        switch self {
+        case .plucked: return 0.004
+        case .ping: return 0.002
+        default: return 0.02
+        }
     }
 
     /// Seconds for the fundamental to fall to 1/e of its level; 0 never decays.
     /// Overtone n decays n times faster.
     var decaySeconds: Double {
-        self == .plucked ? 2.2 : 0
+        switch self {
+        case .plucked: return 2.2
+        case .ping: return 0.11
+        default: return 0
+        }
     }
 }
 

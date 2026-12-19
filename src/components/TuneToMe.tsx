@@ -24,8 +24,11 @@ const ANNOUNCE_MS = 1500;
 const TONE_TAIL_MS = 400;
 // If the string hasn't been matched by now, the tone plays again.
 const LISTEN_MS = 12000;
-const CONFIRM_SECONDS = 1.2;
-const AFTER_CONFIRM_MS = 1900;
+// A short high ping, not the note again, so it can't be mistaken for the tone.
+const CONFIRM_SECONDS = 0.6;
+const AFTER_CONFIRM_MS = 1300;
+// Two octaves up, or one when that would be shrill on a small speaker.
+const PING_MAX_HZ = 2200;
 const READING_FRESH_MS = 2000;
 
 const STATUS: Record<Phase, string> = {
@@ -138,7 +141,10 @@ export default function TuneToMe(props: Props) {
         }
         if (!alive()) return;
         setPhase('confirmed');
-        await playTone(step.midis[0], CONFIRM_SECONDS, 'plucked');
+        const noteHz = midiToHz(step.midis[0]);
+        const pingHz = noteHz * 4 > PING_MAX_HZ ? noteHz * 2 : noteHz * 4;
+        holdQuiet(CONFIRM_SECONDS * 1000 + TONE_TAIL_MS);
+        await Tune2MeAudioEngine.playTone(pingHz, CONFIRM_SECONDS, 'ping');
         await wait(AFTER_CONFIRM_MS);
       }
       if (!alive()) return;
