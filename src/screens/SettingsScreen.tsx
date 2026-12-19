@@ -6,7 +6,7 @@ import MeanderBorder from '../components/MeanderBorder';
 import PentagonFrame from '../components/PentagonFrame';
 import { useSavedSettings } from '../settings/savedSettings';
 import { PAN_NAMES, SPEED_NAMES, VOICE_NAMES } from '../speech/speechSettings';
-import { TONE_LENGTH_NAMES, toneStyleName } from '../tones/toneStyles';
+import { TONE_LENGTHS, TONE_LENGTH_NAMES, toneStyleName } from '../tones/toneStyles';
 import { MAX_FONT_SCALE, colors, fonts } from '../theme/theme';
 
 type Props = {
@@ -63,9 +63,9 @@ export default function SettingsScreen({ settings, inputName, onStepInput, onClo
           <CycleControl
             label="Tone length"
             value={TONE_LENGTH_NAMES[toneLength]}
-            hint="Swipe up for until stopped, down for 8 seconds"
-            onStep={(step) => setLength(step > 0 ? 'held' : 'timed')}
-            onTap={() => setLength(toneLength === 'held' ? 'timed' : 'held')}
+            hint="Swipe up for longer, down for shorter"
+            onStep={(step) => setLength(TONE_LENGTHS[Math.min(TONE_LENGTHS.length - 1, Math.max(0, TONE_LENGTHS.indexOf(toneLength) + step))])}
+            onTap={() => setLength(TONE_LENGTHS[(TONE_LENGTHS.indexOf(toneLength) + 1) % TONE_LENGTHS.length])}
           />
           <CycleControl
             label="Reference A"

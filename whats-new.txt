@@ -1,1 +1,1 @@
-In Reference tones, tapping a note no longer makes VoiceOver say "selected" or "playing". You hear only the tone. The button still turns orange on screen while it plays.
+Reference tones: swipe up on a note to play it and down to stop it (double tap still works). VoiceOver stays quiet, so you hear only the tone. Settings has a new Tone length choice of 15 seconds, between 8 seconds and Until stopped.

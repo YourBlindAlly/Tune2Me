@@ -287,7 +287,7 @@ export default function MainScreen({ onOpenHelp, resumeListening = false }: Prop
                 tuning={tuning}
                 showTuningNotes={tuningNotes}
                 toneStyle={toneStyle}
-                held={toneLength === 'held'}
+                toneLength={toneLength}
                 keepInBackground={keepInBackground}
                 registerStop={registerStop}
                 onError={setToneError}

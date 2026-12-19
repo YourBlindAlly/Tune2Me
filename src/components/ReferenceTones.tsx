@@ -4,7 +4,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import Tune2MeAudioEngine from '../../modules/tune2me-audio-engine/src/Tune2MeAudioEngineModule';
 import PentagonFrame from './PentagonFrame';
 import { stringName, noteName } from '../pitch/noteReading';
-import { HELD_SECONDS, TONE_SECONDS, ToneStyleId } from '../tones/toneStyles';
+import { TONE_LENGTH_SECONDS, ToneLength, ToneStyleId } from '../tones/toneStyles';
 import { TUNING_NOTES } from '../tones/tuningNotes';
 import { useStopOnBackground } from '../settings/useStopOnBackground';
 import { MAX_FONT_SCALE, colors, fonts } from '../theme/theme';
@@ -15,8 +15,8 @@ type Props = {
   /** Show the tuning notes groups use instead of the instrument's strings. */
   showTuningNotes: boolean;
   toneStyle: ToneStyleId;
-  /** Play until stopped, instead of for a few seconds. */
-  held: boolean;
+  /** How long a tone sounds before it stops by itself. */
+  toneLength: ToneLength;
   keepInBackground: boolean;
   /** Lets the screen stop the sound from outside (the two-finger double tap). */
   registerStop: (stop: () => void) => void;
@@ -50,7 +50,7 @@ function buttons(tuning: Tuning, showTuningNotes: boolean): ToneButton[] {
 }
 
 // One button per note. Tap to hear it; tap it again, or another one, to change.
-export default function ReferenceTones({ tuning, showTuningNotes, toneStyle, held, keepInBackground, registerStop, onError }: Props) {
+export default function ReferenceTones({ tuning, showTuningNotes, toneStyle, toneLength, keepInBackground, registerStop, onError }: Props) {
   const [playing, setPlaying] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -69,7 +69,7 @@ export default function ReferenceTones({ tuning, showTuningNotes, toneStyle, hel
   }, [registerStop, stop]);
 
   // A different instrument, sound or length means the old tone no longer fits.
-  useEffect(() => stop, [tuning, showTuningNotes, toneStyle, held, stop]);
+  useEffect(() => stop, [tuning, showTuningNotes, toneStyle, toneLength, stop]);
 
   // A held tone would be cut off by the phone locking.
   useEffect(() => {
@@ -87,9 +87,9 @@ export default function ReferenceTones({ tuning, showTuningNotes, toneStyle, hel
     }
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
-    const seconds = held ? HELD_SECONDS : TONE_SECONDS;
+    const seconds = TONE_LENGTH_SECONDS[toneLength];
     // A plucked sound dies away, so a held one uses the steady sound.
-    const style = held && toneStyle === 'plucked' ? 'warm' : toneStyle;
+    const style = toneLength === 'held' && toneStyle === 'plucked' ? 'warm' : toneStyle;
     try {
       await Tune2MeAudioEngine.playTone(midiToHz(midi), seconds, style);
       onError(null);
@@ -110,13 +110,20 @@ export default function ReferenceTones({ tuning, showTuningNotes, toneStyle, hel
         // Nothing here changes while a tone plays (no "selected", no "Playing"
         // value, a fixed hint), so VoiceOver stays quiet and the tone is all
         // you hear. The orange fill and the words on screen still change.
-        const action = 'Double tap to hear it. Double tap again to stop';
+        const action = 'Swipe up to play, down to stop, or double tap';
         return (
           <Pressable
             key={`${midi}-${index}`}
             onPress={() => toggle(midi)}
-            accessibilityRole="button"
+            onAccessibilityAction={(event) => {
+              // Swipe up starts this note, swipe down stops it.
+              const name = event.nativeEvent.actionName;
+              if (name === 'increment' && !isPlaying) toggle(midi);
+              if (name === 'decrement' && isPlaying) stop();
+            }}
+            accessibilityRole="adjustable"
             accessibilityLabel={spoken}
+            accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
             accessibilityHint={players ? `${players} ${action}` : action}
             hitSlop={HIT_SLOP}
           >

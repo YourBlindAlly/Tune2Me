@@ -26,7 +26,7 @@ export const HELP_SECTIONS: HelpSection[] = [
   {
     heading: 'Reference tones',
     paragraphs: [
-      'Tap a string button to hear it, and tune by ear. Tap it again to stop. A tone lasts 8 seconds, or until you stop it if you change Tone length in Settings.',
+      'Tap a string button to hear it, and tune by ear. Tap it again to stop. You can also swipe up on a button to play it and swipe down to stop it. A tone lasts 8 seconds. In Settings, Tone length can make it 15 seconds, or until you stop it.',
       'For band and orchestra tuning notes, set Instrument to Tuning notes. You will find buttons for Concert A, B flat, F and C.',
     ],
   },

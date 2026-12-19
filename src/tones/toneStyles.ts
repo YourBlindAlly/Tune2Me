@@ -17,6 +17,8 @@ export const TONE_SECONDS = 8;
 /** "Until stopped": long enough that it is always stopped by hand first. */
 export const HELD_SECONDS = 3600;
 
-export const TONE_LENGTHS = ['timed', 'held'] as const;
+/** Shortest first, so swiping up gives a longer tone. */
+export const TONE_LENGTHS = ['timed', 'long', 'held'] as const;
 export type ToneLength = (typeof TONE_LENGTHS)[number];
-export const TONE_LENGTH_NAMES: Record<ToneLength, string> = { timed: '8 seconds', held: 'Until stopped' };
+export const TONE_LENGTH_NAMES: Record<ToneLength, string> = { timed: '8 seconds', long: '15 seconds', held: 'Until stopped' };
+export const TONE_LENGTH_SECONDS: Record<ToneLength, number> = { timed: TONE_SECONDS, long: 15, held: HELD_SECONDS };
