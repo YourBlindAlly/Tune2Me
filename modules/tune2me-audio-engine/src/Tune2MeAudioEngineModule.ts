@@ -39,6 +39,8 @@ declare class Tune2MeAudioEngineModule extends NativeModule<Tune2MeAudioEngineEv
   setInput(uid: string | null): Promise<void>;
   /** Only pitches between these are reported. */
   setPitchRange(minHz: number, maxHz: number): void;
+  /** 0 quiet room, 1 loud room, 2 very loud room: how much louder than the room a pluck must be. */
+  setRoomNoise(level: number): void;
   /** timbre: "warm", "pure", "plucked" or "ping". */
   playTone(frequencyHz: number, durationSeconds: number, timbre: string): Promise<void>;
   stopTone(): void;

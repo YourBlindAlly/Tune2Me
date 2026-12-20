@@ -4,7 +4,7 @@ import * as Application from 'expo-application';
 import CycleControl from '../components/CycleControl';
 import MeanderBorder from '../components/MeanderBorder';
 import PentagonFrame from '../components/PentagonFrame';
-import { useSavedSettings } from '../settings/savedSettings';
+import { ROOM_NOISE_NAMES, useSavedSettings } from '../settings/savedSettings';
 import { PAN_NAMES, SPEED_NAMES, VOICE_NAMES } from '../speech/speechSettings';
 import { TONE_LENGTHS, TONE_LENGTH_NAMES, toneStyleName } from '../tones/toneStyles';
 import { MAX_FONT_SCALE, colors, fonts } from '../theme/theme';
@@ -20,7 +20,7 @@ type Props = {
 // Things set once and left alone.
 export default function SettingsScreen({ settings, inputName, onStepInput, onClose }: Props) {
   const { speakReadings, setSpeaking, voice, stepVoice, speed, stepSpeed, toneStyle, stepToneStyle } = settings;
-  const { toneLength, setLength, referenceA, stepReferenceA, keepInBackground, setKeepInBackground, haptics, setHapticsOn } = settings;
+  const { toneLength, setLength, referenceA, stepReferenceA, keepInBackground, setKeepInBackground, haptics, setHapticsOn, roomNoise, stepRoomNoise } = settings;
   const { pan, stepPan } = settings;
   return (
     // VoiceOver's two-finger scrub goes back.
@@ -80,6 +80,13 @@ export default function SettingsScreen({ settings, inputName, onStepInput, onClo
             hint="Swipe up for on, down for off"
             onStep={(step) => setKeepInBackground(step > 0)}
             onTap={() => setKeepInBackground(!keepInBackground)}
+          />
+          <CycleControl
+            label="Room noise"
+            value={ROOM_NOISE_NAMES[roomNoise]}
+            hint="Swipe up for a louder room, down for a quieter one"
+            onStep={stepRoomNoise}
+            onTap={() => stepRoomNoise(1, true)}
           />
           <CycleControl
             label="Haptics"

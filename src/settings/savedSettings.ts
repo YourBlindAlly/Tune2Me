@@ -21,8 +21,14 @@ const LENGTH_KEY = 'tune2me.toneLength';
 const REFERENCE_KEY = 'tune2me.referenceA';
 const BACKGROUND_KEY = 'tune2me.keepInBackground';
 const HAPTICS_KEY = 'tune2me.haptics';
+const ROOM_KEY = 'tune2me.roomNoise';
 const PAN_KEY = 'tune2me.pan';
 const CHROMATIC_ID = 'chromatic';
+
+/** How noisy the room is, quietest first. Louder rooms need a louder pluck to count. */
+export const ROOM_NOISES = ['quiet', 'loud', 'veryLoud'] as const;
+export type RoomNoise = (typeof ROOM_NOISES)[number];
+export const ROOM_NOISE_NAMES: Record<RoomNoise, string> = { quiet: 'Quiet', loud: 'Loud', veryLoud: 'Very loud' };
 
 export const MODES = ['listen', 'tones', 'guided'] as const;
 export type Mode = (typeof MODES)[number];
@@ -47,6 +53,7 @@ export function useSavedSettings() {
   const [mode, setMode] = useState<Mode>('listen');
   const [keepInBackground, setKeep] = useState(false);
   const [haptics, setHaptics] = useState(true);
+  const [roomNoise, setRoom] = useState<RoomNoise>('quiet');
   const [toneStyle, setToneStyle] = useState<ToneStyleId>('warm');
   const [voice, setVoice] = useState<VoiceChoice>('app');
   const [speed, setSpeed] = useState<SpeedChoice>('normal');
@@ -67,8 +74,10 @@ export function useSavedSettings() {
       AsyncStorage.getItem(BACKGROUND_KEY),
       AsyncStorage.getItem(PAN_KEY),
       AsyncStorage.getItem(HAPTICS_KEY),
+      AsyncStorage.getItem(ROOM_KEY),
     ])
-      .then(([tuningId, speak, savedMode, savedToneStyle, savedVoice, savedSpeed, savedNotes, savedLength, savedReference, savedKeep, savedPan, savedHaptics]) => {
+      .then(([tuningId, speak, savedMode, savedToneStyle, savedVoice, savedSpeed, savedNotes, savedLength, savedReference, savedKeep, savedPan, savedHaptics, savedRoom]) => {
+        setRoom(validChoice(ROOM_NOISES, savedRoom));
         setHaptics(savedHaptics !== 'off');
         setKeep(savedKeep === 'on');
         setPan(savedPan === 'left' || savedPan === 'right' ? savedPan : 'center');
@@ -145,6 +154,14 @@ export function useSavedSettings() {
     AsyncStorage.setItem(BACKGROUND_KEY, on ? 'on' : 'off').catch(() => {});
   }, []);
 
+  const stepRoomNoise = useCallback((step: number, wrap = false) => {
+    setRoom((current) => {
+      const next = (wrap ? nextChoice : clampChoice)(ROOM_NOISES, current, step);
+      AsyncStorage.setItem(ROOM_KEY, next).catch(() => {});
+      return next;
+    });
+  }, []);
+
   const setHapticsOn = useCallback((on: boolean) => {
     setHaptics(on);
     AsyncStorage.setItem(HAPTICS_KEY, on ? 'on' : 'off').catch(() => {});
@@ -198,6 +215,8 @@ export function useSavedSettings() {
     setKeepInBackground,
     haptics,
     setHapticsOn,
+    roomNoise,
+    stepRoomNoise,
     mode,
     stepMode,
     toneStyle,

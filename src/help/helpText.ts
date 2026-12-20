@@ -56,6 +56,7 @@ export const HELP_SECTIONS: HelpSection[] = [
       'Input: the phone microphone is used unless you pick something else. When you plug in a pickup, interface or headset microphone, the app offers to use it.',
       'Tone sound and Tone length: how reference tones sound and how long they last.',
       'Reference A: normally 440 hertz. Change it only if the people you play with tune to something else.',
+      'Room noise: Quiet, Loud or Very loud. In a loud room, set it to Loud or Very loud, and hold the phone against the instrument if you can. The tuner then ignores sounds that are not clearly louder than the room, so it gives fewer wrong readings. The cost is that a quiet pluck may not register, so pluck firmly. Very loud is stricter than Loud.',
       'Haptics: normally on. A big bump when a string comes into tune, and a small bump when you start listening, start Tune to me, start a tone or change mode. Turn it off here if you don’t want them.',
       'Keep going in background: normally off, so listening and tones stop when you leave the app or lock the screen. Listening picks up again when you come back.',
     ],

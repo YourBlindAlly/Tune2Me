@@ -21,7 +21,7 @@ import TuneToMe, { Indicator } from '../components/TuneToMe';
 import RegularPentagon from '../components/RegularPentagon';
 import SettingsScreen from './SettingsScreen';
 import { MAX_FONT_SCALE, colors, fonts } from '../theme/theme';
-import { useSavedSettings } from '../settings/savedSettings';
+import { ROOM_NOISES, useSavedSettings } from '../settings/savedSettings';
 import { useStopOnBackground } from '../settings/useStopOnBackground';
 import { detectionRange, midiToHz, setReferenceA } from '../tunings/tunings';
 
@@ -112,6 +112,11 @@ export default function MainScreen({ onOpenHelp, resumeListening = false }: Prop
   );
   const reading = latestPitch ? readNote(latestPitch.frequencyHz, tuning) : null;
   useSpokenReadings(latestPitch?.frequencyHz ?? null, latestPitch?.timestamp ?? null, tuning, speakReadings && mode === 'listen');
+
+  const roomLevel = ROOM_NOISES.indexOf(settings.roomNoise);
+  useEffect(() => {
+    Tune2MeAudioEngine.setRoomNoise(roomLevel);
+  }, [roomLevel]);
 
   useEffect(() => {
     const { minHz, maxHz } = detectionRange(tuning);

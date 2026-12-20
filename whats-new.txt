@@ -1,1 +1,1 @@
-New Haptics setting (On or Off) in Settings. Haptics: a big bump when a string comes into tune, and a small bump when you start listening, start Tune to me, start a tone, change mode or change instrument. Coming back from Settings lands VoiceOver on the Listening control.
+New Room noise setting in Settings: Quiet, Loud or Very loud. In a loud room, set it higher and hold the phone against the guitar. The tuner then ignores sounds that are not clearly louder than the room. Pluck firmly. Also a small bump when you change instrument.

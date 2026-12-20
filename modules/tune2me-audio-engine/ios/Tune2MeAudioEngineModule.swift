@@ -34,11 +34,18 @@ public class Tune2MeAudioEngineModule: Module {
     private var minHz: Double = 27
     private var maxHz: Double = 1400
     private var analysisGeneration = 0
+    // 0 quiet, 1 loud, 2 very loud. In a loud room only readings clearly louder than the
+    // room's background count, and two in a row have to agree.
+    private var roomLevel = 0
     // Everything below is only touched by the tap.
     private var appliedGeneration = -1
     private var detector: PitchDetector?
     private var filter: PitchFilter?
     private var history: [Float] = []
+    // The room's background loudness, followed slowly. Only touched by the tap.
+    private var floorRms: Double = 0
+    private var lastDetectTime: TimeInterval = 0
+    private var candidate: (hz: Double, time: TimeInterval)?
 
     public func definition() -> ModuleDefinition {
         Name("Tune2MeAudioEngine")
@@ -115,6 +122,13 @@ public class Tune2MeAudioEngineModule: Module {
         AsyncFunction("setInput") { (uid: String?) throws -> Void in
             try self.setInput(uid: uid)
         }.runOnQueue(.main)
+
+        Function("setRoomNoise") { (level: Int) in
+            self.analysisLock.lock()
+            self.roomLevel = min(2, max(0, level))
+            self.analysisGeneration += 1
+            self.analysisLock.unlock()
+        }
 
         Function("setPitchRange") { (minHz: Double, maxHz: Double) in
             guard minHz >= 20, maxHz > minHz else { return }
@@ -510,13 +524,18 @@ public class Tune2MeAudioEngineModule: Module {
         let generation = analysisGeneration
         let low = minHz
         let high = maxHz
+        let level = roomLevel
         analysisLock.unlock()
+        // How many times louder than the room a pluck has to be (0 means no check).
+        let gate: Double = level == 2 ? 3.0 : (level == 1 ? 2.0 : 0.0)
 
         if generation != appliedGeneration {
             appliedGeneration = generation
-            detector = PitchDetector(sampleRate: sampleRate, minHz: low, maxHz: high)
+            detector = PitchDetector(sampleRate: sampleRate, minHz: low, maxHz: high, threshold: level == 0 ? 0.15 : 0.25)
             filter = PitchFilter(minHz: low, maxHz: high, sampleRate: sampleRate)
             history = []
+            floorRms = 0
+            candidate = nil
         }
         guard let detector = detector, let filtered = filter?.process(samples) else { return }
 
@@ -527,8 +546,39 @@ public class Tune2MeAudioEngineModule: Module {
         if history.count > needed { history.removeFirst(history.count - needed) }
 
         let now = Date().timeIntervalSince1970
-        guard now - lastEmitTime >= minEmitInterval, history.count == needed else { return }
-        guard let result = detector.detectPitch(buffer: history) else { return }
+        guard history.count == needed else { return }
+
+        if gate > 0 {
+            // Follow the room's loudness: down quickly, up slowly, and hardly at all while
+            // something much louder (the pluck) is sounding.
+            let windowRms = sqrt(sumOfSquares(history) / Double(history.count))
+            if floorRms == 0 {
+                floorRms = max(windowRms, 1e-6)
+            } else {
+                let seconds = Double(samples.count) / sampleRate
+                let tau = windowRms < floorRms ? 0.5 : (windowRms > floorRms * gate ? 30.0 : 8.0)
+                floorRms = max(1e-6, floorRms + (windowRms - floorRms) * (1 - exp(-seconds / tau)))
+            }
+            if windowRms < floorRms * gate {
+                candidate = nil
+                return
+            }
+            guard now - lastDetectTime >= minEmitInterval else { return }
+            lastDetectTime = now
+        }
+
+        guard now - lastEmitTime >= minEmitInterval else { return }
+        guard let result = detector.detectPitch(buffer: history) else {
+            candidate = nil
+            return
+        }
+        if gate > 0 {
+            // A string gives the same pitch reading after reading; chatter does not.
+            let previous = candidate
+            candidate = (result.frequencyHz, now)
+            guard let before = previous, now - before.time < 0.4,
+                  abs(1200 * log2(result.frequencyHz / before.hz)) < 25 else { return }
+        }
 
         lastEmitTime = now
         sendEvent("onPitchDetected", [
