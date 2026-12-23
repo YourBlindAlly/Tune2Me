@@ -3,6 +3,7 @@ import { AccessibilityInfo } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Tune2MeAudioEngine, { AudioInput } from './Tune2MeAudioEngineModule';
 import { subscribeToRouteChange } from './pitchEventBus';
+import { nameInputs } from './inputNames';
 import { inputChangeMessage } from './inputChangeMessage';
 import { InputAnswers, inputToOffer } from './inputOffer';
 
@@ -38,7 +39,7 @@ export function useAudioInputs() {
   const refresh = useCallback(async (announce: boolean) => {
     const id = ++requestId.current;
     try {
-      const next = await Tune2MeAudioEngine.listInputs();
+      const next = nameInputs(await Tune2MeAudioEngine.listInputs());
       if (id !== requestId.current) return;
       const offered = inputToOffer(next, answersRef.current);
       const changed = announce ? inputChangeMessage(inputsRef.current, next) : null;
@@ -72,7 +73,8 @@ export function useAudioInputs() {
 
   const chooseInput = useCallback(
     async (input: AudioInput) => {
-      const uid = input.isBuiltIn ? null : input.uid;
+      // Only the automatic choice is remembered as nothing.
+      const uid = input.isBuiltIn && !input.mic ? null : input.uid;
       try {
         await Tune2MeAudioEngine.setInput(uid);
         if (uid) await AsyncStorage.setItem(STORAGE_KEY, uid);

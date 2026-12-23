@@ -19,6 +19,12 @@ export type AudioInput = {
   isBuiltIn: boolean;
   /** The input listening will use: the chosen one if plugged in, else the built-in mic. */
   isActive: boolean;
+  /** One of the phone's own mics, such as "Back"; absent for the automatic choice. */
+  mic?: string;
+  /** That mic set to favor one direction. */
+  directional?: boolean;
+  /** The built-in mic with iOS picking, listed beside the individual mics. */
+  automatic?: boolean;
 };
 
 export type ListeningFailedEvent = { message: string };

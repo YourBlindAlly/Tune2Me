@@ -5,6 +5,6 @@ export function inputChangeMessage(before: AudioInput[], after: AudioInput[]): s
   const active = after.find((input) => input.isActive);
   if (!active) return null;
   if (before.find((input) => input.isActive)?.uid !== active.uid) return `Using ${active.name}`;
-  const added = after.find((input) => !before.some((old) => old.uid === input.uid));
+  const added = after.find((input) => !input.isBuiltIn && !before.some((old) => old.uid === input.uid));
   return added ? `${added.name} connected. Still using ${active.name}` : null;
 }

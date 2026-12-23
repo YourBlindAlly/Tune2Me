@@ -28,6 +28,10 @@ public class Tune2MeAudioEngineModule: Module {
     private var selectedInputUID: String?
     // The input the current tap was installed on.
     private var tapInputUID: String?
+    // The built-in mic choice ("mic:Back", "mic:Back:directional") the tap was installed with.
+    private var tapMicChoice: String?
+    // Whether we have told iOS which built-in mic to use, so it can be handed back.
+    private var micWasChosen = false
 
     // Range to listen for. Written from the main thread, read by the tap.
     private let analysisLock = NSLock()
@@ -215,10 +219,44 @@ public class Tune2MeAudioEngineModule: Module {
         if session.currentRoute.inputs.first?.uid != target.uid {
             try session.setPreferredInput(target)
         }
-        if target.portType != .builtInMic {
+        if target.portType == .builtInMic {
+            applyMicChoice(to: target)
+        } else {
             // A guitar may be on an interface's second input.
             try? session.setPreferredInputNumberOfChannels(min(2, session.maximumInputNumberOfChannels))
         }
+    }
+
+    // The chosen built-in mic, or nil for automatic (also when a plugged-in input is chosen).
+    private var micChoice: String? {
+        guard let uid = selectedInputUID, uid.hasPrefix("mic:") else { return nil }
+        return uid
+    }
+
+    private func micUID(_ source: AVAudioSessionDataSourceDescription, directional: Bool) -> String {
+        "mic:\(source.orientation?.rawValue ?? source.dataSourceName)" + (directional ? ":directional" : "")
+    }
+
+    // Picks which of the phone's own mics to use, and whether it listens in one direction.
+    private func applyMicChoice(to port: AVAudioSessionPortDescription) {
+        let sources = port.dataSources ?? []
+        if let choice = micChoice {
+            for source in sources {
+                let directional = choice == micUID(source, directional: true)
+                guard directional || choice == micUID(source, directional: false) else { continue }
+                let supported = source.supportedPolarPatterns ?? []
+                let pattern: AVAudioSession.PolarPattern = directional ? .cardioid : .omnidirectional
+                if supported.contains(pattern) { try? source.setPreferredPolarPattern(pattern) }
+                try? port.setPreferredDataSource(source)
+                micWasChosen = true
+                return
+            }
+        }
+        // Automatic: leave iOS alone unless a mic was chosen earlier.
+        guard micWasChosen else { return }
+        for source in sources { try? source.setPreferredPolarPattern(nil) }
+        try? port.setPreferredDataSource(nil)
+        micWasChosen = false
     }
 
     private func listInputs() throws -> [[String: Any]] {
@@ -236,14 +274,41 @@ public class Tune2MeAudioEngineModule: Module {
         }
         let inputs = session.availableInputs ?? []
         let target = targetInput(in: inputs)
-        return inputs.map { input in
-            [
+        return inputs.flatMap { input -> [[String: Any]] in
+            let isBuiltIn = input.portType == .builtInMic
+            var entry: [String: Any] = [
                 "uid": input.uid,
                 "name": input.portName,
                 "portType": input.portType.rawValue,
-                "isBuiltIn": input.portType == .builtInMic,
+                "isBuiltIn": isBuiltIn,
                 "isActive": input.uid == target?.uid,
             ]
+            let sources = isBuiltIn ? (input.dataSources ?? []) : []
+            if sources.isEmpty { return [entry] }
+
+            // One entry for each of the phone's mics, and one more for each that can be directional.
+            var mics: [[String: Any]] = []
+            var choiceFound = false
+            for source in sources {
+                let canPoint = (source.supportedPolarPatterns ?? []).contains(.cardioid)
+                for directional in canPoint ? [false, true] : [false] {
+                    let uid = micUID(source, directional: directional)
+                    let chosen = input.uid == target?.uid && uid == micChoice
+                    choiceFound = choiceFound || chosen
+                    mics.append([
+                        "uid": uid,
+                        "name": input.portName,
+                        "portType": input.portType.rawValue,
+                        "isBuiltIn": true,
+                        "isActive": chosen,
+                        "mic": source.orientation?.rawValue ?? source.dataSourceName,
+                        "directional": directional,
+                    ])
+                }
+            }
+            entry["automatic"] = true
+            entry["isActive"] = input.uid == target?.uid && !choiceFound
+            return [entry] + mics
         }
     }
 
@@ -271,7 +336,9 @@ public class Tune2MeAudioEngineModule: Module {
         if isListening {
             guard let target = targetInput(in: session.availableInputs ?? []) else { return }
             let current = session.currentRoute.inputs.first
-            if target.uid != tapInputUID || current?.uid != tapInputUID { rebuildEngineReportingErrors() }
+            if target.uid != tapInputUID || current?.uid != tapInputUID || micChoice != tapMicChoice {
+                rebuildEngineReportingErrors()
+            }
         } else if recordingCapable {
             try? applyPreferredInput(session: session)
         }
@@ -419,6 +486,7 @@ public class Tune2MeAudioEngineModule: Module {
                 "The input is not ready. Input \(name), \(Int(format.sampleRate)) hertz, \(format.channelCount) channels."])
         }
         tapInputUID = AVAudioSession.sharedInstance().currentRoute.inputs.first?.uid
+        tapMicChoice = micChoice
         resetAnalysis()
 
         // format: nil (not a pre-computed format) is deliberate — it lets

@@ -1,1 +1,1 @@
-New Room noise setting in Settings: Quiet, Loud or Very loud. In a loud room, set it higher and hold the phone against the guitar. The tuner then ignores sounds that are not clearly louder than the room. Pluck firmly. Also a small bump when you change instrument.
+Settings > Input now lists each of the phone’s own mics (bottom, front, back), with a directional choice where the phone has one. Automatic is the same as before. In a noisy room, try the back mic with the phone on the instrument, or the bottom mic pointed at it.
